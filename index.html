@@ -250,7 +250,7 @@ main.enter{animation:tabIn .28s ease-out}
 'use strict';
 
 /* ------------------------------------------------------------------ config & data */
-const APP_VERSION = '2026-11-20.1';   // bump this on every release so installed copies show "update available"
+const APP_VERSION = '2026-11-28.1';   // bump this on every release so installed copies show "update available"
 const LS = 'poleTrackerV1';
 const WEEK_START_DOW = 4; // JS getDay(): Thursday = 4
 // Pole work types and minutes per pole
@@ -547,6 +547,7 @@ function homeView() {
     <div><h2>Quick access</h2>
       <button class="link" data-act="tab" data-tab="week"><span class="ic">${mkIcon('<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')}</span><div><b>View this week</b><span class="sub small">See daily totals and performance</span></div><span class="chev">›</span></button>
       <button class="link" data-act="tab" data-tab="export"><span class="ic">${mkIcon('<path d="M12 15V3.8M7.8 8 12 3.8 16.2 8"/><path d="M5 12.5v5.2A2.3 2.3 0 0 0 7.3 20h9.4a2.3 2.3 0 0 0 2.3-2.3v-5.2"/>')}</span><div><b>Export a week</b><span class="sub small">Create a PDF to share</span></div><span class="chev">›</span></button>
+      <button class="link" data-act="guide"><span class="ic">${mkIcon(SICON.guide)}</span><div><b>User guide</b><span class="sub small">Step-by-step help with screenshots</span></div><span class="chev">›</span></button>
       <a class="link" href="https://apps.powerapps.com/play/e/default-a7f35688-9c00-4d5e-ba41-29f146377ab0/a/430b23fe-44b6-4f54-82f8-bb5f13338e6c?tenantId=a7f35688-9c00-4d5e-ba41-29f146377ab0&amp;source=curatedApps&amp;hint=e0e32e03-8a50-4b24-b1f7-3d12fb78389c&amp;sourcetime=1793974396601" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.1 1.8 5.5 4.8"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.2 14.4c2.5-.2 4.1 1.3 4.5 3.9"/></svg></span><div><b>Team app</b><span class="sub small">Open the team app</span></div><span class="chev">↗</span></a>
     </div>
     ${needBackup ? `<div class="banner"><span>💾 It's been a while since your last backup. Your data lives on this device only.</span><button class="btn" data-act="tab" data-tab="settings">Back up</button></div>` : ''}
@@ -894,6 +895,7 @@ function monthlyView() {
 
 /* -------- settings */
 const SICON = {
+  guide: '<path d="M5 4.5h9.5A3.5 3.5 0 0 1 18 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H18"/>',
   calc: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   targets: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
   reminder: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
@@ -950,6 +952,7 @@ function settingsView() {
     <button class="devlink" data-act="projtracker"><span class="dl-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${SICON.proj}</svg></span><span class="dl-t"><b>Project Tracker</b><span>Opens inside the app</span></span><span class="dl-ch">›</span></button>`;
   const danger = `<button class="btn danger block" data-act="wipe">Delete all data on this device</button><div class="acc-note">This permanently removes every entry stored on this device. Make a backup first if you are unsure.</div>`;
   return `<h1>Settings</h1>
+  <button class="devlink" data-act="guide" style="margin-bottom:14px"><span class="dl-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${SICON.guide}</svg></span><span class="dl-t"><b>User guide</b><span>How to use every part of the app</span></span><span class="dl-ch">›</span></button>
   <div class="sect" style="padding:12px 14px;margin-bottom:14px">
     <div class="row between">
       <div><b>Version</b><div class="sub small mono">${APP_VERSION}</div></div>
@@ -1405,6 +1408,29 @@ const Viewer = {
 };
 
 /* ------------------------------------------------------------------ ComGen (pole test comment generator) link */
+/* User guide: a separate page (guide.html next to index.html), shown in the in-app viewer.
+   It is saved on the phone the first time, so it opens with no signal. Change GUIDE_VERSION when guide.html changes. */
+const GUIDE_VERSION = '2026-11-28.1', GUIDE_KEY = 'poleGuide';
+async function guideFromCache() { try { const c = await caches.open('pole-guide'), r = await c.match(GUIDE_KEY); return r ? await r.text() : ''; } catch (e) { return ''; } }
+async function fetchGuide() {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(new URL('guide.html', location.href).href + '?v=' + GUIDE_VERSION, { cache: 'no-store', signal: ctl.signal });
+    const t = r.ok ? await r.text() : '';
+    if (t.length > 20000 && /<\/html>\s*$/i.test(t.trim())) { try { await (await caches.open('pole-guide')).put(GUIDE_KEY, new Response(t)); localStorage.setItem('poleGuideVer', GUIDE_VERSION); } catch (e) {} return t; }
+  } catch (e) {} finally { clearTimeout(to); }
+  return '';
+}
+function guideReady() { try { return localStorage.getItem('poleGuideVer') === GUIDE_VERSION; } catch (e) { return false; } }
+async function openGuide() {
+  if (document.getElementById('viewer')) return;
+  let html = guideReady() ? await guideFromCache() : '';
+  if (!html) { flash('Opening the guide…'); html = await fetchGuide() || await guideFromCache(); }
+  if (!html) { flash('The guide needs a signal the first time. Try again when you are online.'); return; }
+  const th = S.settings.appearance;
+  if (th === 'light' || th === 'dark') html = html.replace('<html ', `<html data-theme="${th}" `);
+  Viewer.open('User guide', location.href, html);
+}
 const COMGEN_URL = 'https://one4one141.github.io/poletracker/pole-test-comment-generator.html';
 /* ComGen lives in its own file (pole-test-comment-generator.html). Every time it is opened the app fetches the
    latest copy from GitHub and shows it inside the app, so uploading a new version of that file is all that is needed.
@@ -1737,6 +1763,7 @@ document.addEventListener('click', ev => {
     case 'app-update': { el.disabled = true; el.textContent = 'Updating…'; applyUpdate(); break; }
     case 'egg': { const now = Date.now(); eggN = (now - eggT < 1500) ? eggN + 1 : 1; eggT = now; if (eggN >= 3) { eggN = 0; Game.open(); } break; }
     case 'comgen': openComGen(); break;
+    case 'guide': openGuide(); break;
     case 'projtracker': openProjectTracker(); break;
     case 'sec-toggle': { V.setOpen = V.setOpen === d.sec ? null : d.sec; V.calcCopied = V.calcApplied = false; render(); if (V.setOpen) { const h = document.getElementById('acc-' + V.setOpen); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } break; }
     case 'check-update': {
