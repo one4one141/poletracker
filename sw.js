@@ -3,6 +3,7 @@
 // and checks for a newer version quietly in the background. If one is found, the app shows its "new version" bar.
 const CACHE = 'pole-tracker-v3';
 const keyOf = u => { const x = new URL(u, self.location.href); return x.origin + x.pathname; };
+let lastRefresh = 0;
 const HOME = keyOf('./'), INDEX = keyOf('./index.html');
 
 self.addEventListener('install', e => {
@@ -38,8 +39,14 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(keyOf(req.url)) || await cache.match(HOME);
+      if (cached) {   // instant, even on a bad signal; the quiet update check waits a few seconds and runs at most every 5 minutes
+        if (Date.now() - lastRefresh > 5 * 60 * 1000) {
+          lastRefresh = Date.now();
+          e.waitUntil(new Promise(r => setTimeout(r, 4000)).then(() => refresh(req.url)).catch(() => { lastRefresh = 0; }));
+        }
+        return cached;
+      }
       const fresh = refresh(req.url);
-      if (cached) { e.waitUntil(fresh.catch(() => {})); return cached; }   // instant, even on a bad signal
       try { return await fresh; } catch (err) { return new Response('Offline. Open the app once with a signal so it can be saved.', { status: 503, headers: { 'Content-Type': 'text/plain' } }); }
     })());
     return;

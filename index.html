@@ -27,6 +27,7 @@ input,select,textarea{font-size:max(16px,1em)}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
+@keyframes bt{to{transform:rotate(1turn)}}.boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:100vh;color:var(--head,#0b2a4a);font-size:22px}.boot i{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:bt .8s linear infinite}
 #app{max-width:600px;margin:0 auto;min-height:100vh}
 main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
 h1{font-size:30px;margin:6px 0 16px;letter-spacing:-.5px}
@@ -88,6 +89,9 @@ textarea{min-height:110px;resize:vertical}
 .tile .step{display:flex;align-items:center;gap:8px}
 .tile .step button{flex:1;min-height:48px;border:0;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font-size:22px;font-weight:700}
 .tile .step b{min-width:34px;text-align:center;font-size:22px}
+.qchip{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ringtxt span{white-space:nowrap;font-size:12px;line-height:1.15;text-align:center}.rs span{white-space:nowrap;font-size:14px}
+.greet{font-size:19px;font-weight:600;color:var(--brand);margin:-6px 2px 14px}
 .qa1{display:flex;gap:8px;align-items:center}.qs{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}.qs::-webkit-scrollbar{display:none}.qs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}.qs .qchip,.qm{flex:none;font-size:14px;padding:8px 12px}
 .qa{display:flex;flex-wrap:wrap;gap:8px}.qchip{font-size:15px;padding:10px 14px;display:inline-flex;gap:8px;align-items:center}.qchip b{background:var(--brand);color:#fff;border-radius:99px;min-width:20px;height:20px;font-size:12px;display:inline-grid;place-items:center;padding:0 6px}
 .chip{border:0;background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand);border-radius:99px;padding:7px 12px;font-weight:500}
@@ -244,7 +248,7 @@ main.enter{animation:tabIn .28s ease-out}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="boot"><b>Pole Test Tracker</b><i></i></div></div>
 <input type="file" id="fileIn" accept=".zip,.json,application/zip,application/json" class="hide">
 
 <script>
@@ -252,7 +256,7 @@ main.enter{animation:tabIn .28s ease-out}
 'use strict';
 
 /* ------------------------------------------------------------------ config & data */
-const APP_VERSION = '2026-12-11.4';   // bump this on every release so installed copies show "update available"
+const APP_VERSION = '2026-12-11.8';   // bump this on every release so installed copies show "update available"
 const LS = 'poleTrackerV1';
 const WEEK_START_DOW = 4; // JS getDay(): Thursday = 4
 // Pole work types and minutes per pole
@@ -401,13 +405,25 @@ function quickAdd(name) {
   undoTimer = setTimeout(() => { V.toast = null; render(); }, 6000);
   render();
 }
+function quickClear(name) {
+  const key = dayKey(today()), old = S.days[key]; if (!old) return;
+  const prev = JSON.parse(JSON.stringify(old));
+  const n = old.activities.filter(x => x.typeName === name).reduce((s, x) => s + x.quantity, 0);
+  old.activities = old.activities.filter(x => x.typeName !== name);
+  if (!hasData(old) && !old.comments && !old.isOvertime) delete S.days[key];
+  save();
+  clearTimeout(undoTimer);
+  V.toast = { msg: `Cleared ${n} ${name} from today`, undoFn: () => { S.days[key] = prev; save(); } };
+  undoTimer = setTimeout(() => { V.toast = null; render(); }, 6000);
+  V.qmenu = null; render();
+}
 function quickCard() {
   const key = dayKey(today()), r = S.days[key];
   const cnt = n => (r && !r.isDayOff ? r.activities.filter(x => x.typeName === n).reduce((s, x) => s + x.quantity, 0) : 0);
   const list = ['Stage 3', 'Stage 2', 'Stage 1A'].map(typeNamed).filter(Boolean);
   recentTypes(8).forEach(t => { if (list.length < 5 && !list.includes(t)) list.push(t); });
   const poles = r && !r.isDayOff ? polesOf(r) : 0;
-  return `<div><div class="row between"><h2>Quick add</h2><span class="sub small">${poles} pole${poles === 1 ? '' : 's'} today</span></div>
+  return `<div><div class="row between"><h2>Quick add</h2><span class="sub small">${poles} pole${poles === 1 ? '' : 's'} today · ${r && !r.isDayOff && perfOf(r) != null ? pct(perfOf(r)) : 'no % yet'}</span></div>
     <div class="qa1"><div class="qs">${list.map(t => `<button class="chip qchip" data-act="qadd" data-name="${esc(t.name)}">+ ${esc(t.name)}${cnt(t.name) ? `<b>${cnt(t.name)}</b>` : ''}</button>`).join('')}</div><button class="chip qchip qm" data-act="qmore">More</button></div></div>`;
 }
 function quickSheet() {
@@ -462,6 +478,14 @@ function lineChart(points, h = 150) {
 }
 
 /* ------------------------------------------------------------------ update notice */
+function launchInfo() {
+  try {
+    const n = performance.getEntriesByType('navigation')[0];
+    const sw = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+    const ms = n ? Math.round(n.domContentLoadedEventEnd) : null;
+    return `${sw ? 'Saved copy (fast)' : 'Network (no saved copy used)'}${ms != null ? ' · ready in ' + ms + ' ms' : ''}`;
+  } catch (e) { return 'unknown'; }
+}
 let lastUpdCheck = 0;
 const pageBase = () => location.href.split('#')[0].split('?')[0];
 async function checkUpdate(force) {
@@ -508,12 +532,12 @@ function ringCard(s) {
   const C = 2 * Math.PI * 52, frac = s.perf == null ? 0 : Math.min(1, s.perf / target()), off = C * (1 - frac);
   const state = s.perf == null ? 'No data yet' : s.perf >= target() ? 'On target 🎯' : s.perf >= amber() ? 'Close to target' : 'Below target';
   return `<div class="card ringcard"><div class="ringwrap"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52" style="--c:${C.toFixed(1)};--o:${off.toFixed(1)};stroke:${perfVar(s.perf)}" transform="rotate(-90 60 60)"/></svg>
-    <div class="ringtxt"><b class="mono" style="color:${perfVar(s.perf)}">${pct(s.perf)}</b><span>performance</span></div></div>
+    <div class="ringtxt"><b class="mono" style="color:${perfVar(s.perf)}">${pct(s.perf)}</b><span>weekly<br>performance</span></div></div>
     <div class="ringstats"><div class="rs-state" style="color:${perfVar(s.perf)}">${state}</div>
       <div class="rs"><span>Total poles</span><b class="mono">${s.poles}</b></div>
       <div class="rs"><span>Net hours</span><b class="mono">${hrs(s.net)}</b></div>
       <div class="rs"><span>Budget hours</span><b class="mono">${hrs(s.budget)}</b></div>
-      <div class="rs"><span>Target</span><b class="mono">${Math.round(target() * 100)}%</b></div></div></div>`;
+      <div class="rs"><span>Weekly target</span><b class="mono">${Math.round(target() * 100)}%</b></div></div></div>`;
 }
 const chartCard = (t, inner) => `<div class="card"><h3>${t}</h3>${inner}</div>`;
 const sw = (id, checked, cls = '') => `<span class="switch ${cls}"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}></span>`;
@@ -568,7 +592,10 @@ function homeView() {
   const t = today(), r = rec(t), s = weeklySummary(new Date());
   const daily = dailyPerf(new Date()), trend = weeklyTrend(8);
   const needBackup = Object.keys(S.days).length > 0 && Date.now() - S.settings.lastBackup > 14 * 864e5;
-  return `<h1>Pole Test Tracker</h1><div class="stack">
+  const hr = new Date().getHours(), part = hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening';
+  const first = (S.settings.reportName || '').trim().split(/\s+/)[0];
+  const greet = `Good ${part}${first ? ', ' + esc(first) : ''}`;
+  return `<h1>Pole Test Tracker</h1><div class="greet">${greet}</div><div class="stack">
     ${installDue() ? installBanner() : ''}
     ${reminderDue() ? `<div class="banner"><span>🔔 Don't forget to enter today's work.</span><button class="btn" data-act="enter-today">Enter</button></div>` : ''}
     <button class="hero" data-act="enter-today"><span class="big">⊕</span><div><b>${hasData(r) ? "Update today's work" : "Enter today's work"}</b><span>${fmt(t, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div><span style="margin-left:auto">›</span></button>
@@ -990,6 +1017,7 @@ function settingsView() {
   <div class="sect" style="padding:12px 14px;margin-bottom:14px">
     <div class="row between">
       <div><b>Version</b><div class="sub small mono">${APP_VERSION}</div></div>
+      <div><b>Last launch</b><div class="sub small mono">${launchInfo()}</div></div>
       ${V.update ? `<button class="btn primary" data-act="app-update">Update now</button>` : `<button class="btn" data-act="check-update">Check for updates</button>`}
     </div>
     ${V.update ? `<div style="margin-top:8px"><b style="color:var(--brand)">✨ New version available${V.latest ? ' (' + esc(V.latest) + ')' : ''}</b></div>` : ''}
@@ -1034,13 +1062,15 @@ function render() {
     case 'settings': body = settingsView(); break;
   }
   const toast = V.toast ? `<div class="toast"><span>${esc(V.toast.msg)}</span>${V.toast.undo || V.toast.undoFn ? '<button data-act="undo">Undo</button>' : ''}</div>` : '';
+  const qm = V.qmenu ? (() => { const r = S.days[dayKey(today())], n = r && !r.isDayOff ? r.activities.filter(x => x.typeName === V.qmenu.name).reduce((s, x) => s + x.quantity, 0) : 0;
+    return `<div class="menu-back" data-act="qmenu-close"><div class="menu"><b>${esc(V.qmenu.name)}</b>${n ? `<div class="sub small">${n} added today</div><button class="btn danger block" data-act="qclear" data-name="${esc(V.qmenu.name)}">Clear ${n} added today</button>` : '<div class="sub small">Nothing added today</div>'}<button class="btn block" data-act="qmenu-close">Cancel</button></div></div>`; })() : '';
   const menu = V.menu ? `<div class="menu-back" data-act="menu-close"><div class="menu"><b>${esc(V.menu.name)}</b>
     <button class="btn block" data-act="add" data-name="${esc(V.menu.name)}" data-n="5" data-close="1">Add 5</button>
     <button class="btn block" data-act="add" data-name="${esc(V.menu.name)}" data-n="10" data-close="1">Add 10</button>
     ${(V.editor.qty[V.menu.name] || 0) > 0 ? `<button class="btn danger block" data-act="add" data-name="${esc(V.menu.name)}" data-n="${-(V.editor.qty[V.menu.name] || 0)}" data-close="1">Remove all</button>` : ''}
     <button class="btn block" data-act="menu-close">Cancel</button></div></div>` : '';
   const upd = V.update && !V.updDismissed ? `<div class="updbar"><span>✨ A new version is available<small>Tap Update to get the latest improvements. Your data is kept.</small></span><button class="btn" data-act="app-update">Update</button><button class="x" data-act="app-update-dismiss" aria-label="Dismiss">✕</button></div>` : '';
-  $('#app').innerHTML = `<main class="${animMain ? 'enter' : ''}">${upd}${body}</main>${tabbar()}${V.editor ? editorView() : ''}${V.diaryDay ? diaryDaySheet() : ''}${V.qsheet ? quickSheet() : ''}${V.installHelp ? installSheet() : ''}${canInstallHere() && !V.gateSkipped && !V.installHelp ? installGate() : ''}${toast}${menu}`;
+  $('#app').innerHTML = `<main class="${animMain ? 'enter' : ''}">${upd}${body}</main>${tabbar()}${V.editor ? editorView() : ''}${V.diaryDay ? diaryDaySheet() : ''}${V.qsheet ? quickSheet() : ''}${qm}${V.installHelp ? installSheet() : ''}${canInstallHere() && !V.gateSkipped && !V.installHelp ? installGate() : ''}${toast}${menu}`;
   document.body.style.overflow = (canInstallHere() && !V.gateSkipped && !V.installHelp) ? 'hidden' : '';
   window.scrollTo(0, sy);
   const ns = $('#edSheet'); if (ns) ns.scrollTop = ss;
@@ -1831,6 +1861,8 @@ document.addEventListener('click', ev => {
     case 'install-now': if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; render(); }); } else { V.installHelp = true; render(); } break;
     case 'tab': V.tab = d.tab; V.sub = null; window.scrollTo(0, 0); render(); break;
     case 'qadd': quickAdd(d.name); break;
+    case 'qclear': quickClear(d.name); break;
+    case 'qmenu-close': if (el.classList.contains('menu-back') && ev.target !== el) break; V.qmenu = null; render(); break;
     case 'qmore': V.qsheet = true; render(); break;
     case 'qclose': V.qsheet = false; render(); break;
     case 'enter-today': openEditor(dayKey(today())); break;
@@ -1916,11 +1948,13 @@ document.addEventListener('click', ev => {
 /* long-press on pole tiles opens "Add 5 / Add 10 / Remove all" */
 let lpTimer = null;
 document.addEventListener('pointerdown', ev => {
+  const q = ev.target.closest('[data-act="qadd"]');
+  if (q) { lpTimer = setTimeout(() => { lastLong = Date.now(); V.qmenu = { name: q.dataset.name }; render(); }, 500); return; }
   const el = ev.target.closest('[data-act="tile"]'); if (!el) return;
   lpTimer = setTimeout(() => { lastLong = Date.now(); V.menu = { name: el.dataset.name }; render(); }, 500);
 });
 ['pointerup', 'pointercancel', 'pointermove', 'scroll'].forEach(t => document.addEventListener(t, () => { clearTimeout(lpTimer); }, { passive: true }));
-document.addEventListener('contextmenu', ev => { if (ev.target.closest('.tile')) ev.preventDefault(); });
+document.addEventListener('contextmenu', ev => { if (ev.target.closest('.tile, .qchip')) ev.preventDefault(); });
 
 function updateDerived() {
   const e = V.editor; if (!e) return;
