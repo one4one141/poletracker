@@ -88,6 +88,7 @@ textarea{min-height:110px;resize:vertical}
 .tile .step{display:flex;align-items:center;gap:8px}
 .tile .step button{flex:1;min-height:48px;border:0;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font-size:22px;font-weight:700}
 .tile .step b{min-width:34px;text-align:center;font-size:22px}
+.qa{display:flex;flex-wrap:wrap;gap:8px}.qchip{font-size:15px;padding:10px 14px;display:inline-flex;gap:8px;align-items:center}.qchip b{background:var(--brand);color:#fff;border-radius:99px;min-width:20px;height:20px;font-size:12px;display:inline-grid;place-items:center;padding:0 6px}
 .chip{border:0;background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand);border-radius:99px;padding:7px 12px;font-weight:500}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cal .wd{text-align:center;font-size:12px;font-weight:600;color:var(--sub)}
@@ -250,7 +251,7 @@ main.enter{animation:tabIn .28s ease-out}
 'use strict';
 
 /* ------------------------------------------------------------------ config & data */
-const APP_VERSION = '2026-11-28.1';   // bump this on every release so installed copies show "update available"
+const APP_VERSION = '2026-12-11.2';   // bump this on every release so installed copies show "update available"
 const LS = 'poleTrackerV1';
 const WEEK_START_DOW = 4; // JS getDay(): Thursday = 4
 // Pole work types and minutes per pole
@@ -384,7 +385,36 @@ function deleteDay(key) {
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => { V.toast = null; render(); }, 8000);
 }
+function quickAdd(name) {
+  const t = typeNamed(name); if (!t) return;
+  const key = dayKey(today()), old = S.days[key], prev = old ? JSON.parse(JSON.stringify(old)) : null;
+  const r = old ? old : (S.days[key] = mkDay(key));
+  const wasOff = r.isDayOff; r.isDayOff = false;
+  const a = r.activities.find(x => x.typeName === name && (x.minutesEach ?? t.minutes) === t.minutes);
+  if (a) a.quantity += 1; else r.activities.push({ id: uuid(), typeName: name, quantity: 1, minutesEach: t.minutes, countsAsPole: t.countsAsPole });
+  save();
+  const n = r.activities.filter(x => x.typeName === name).reduce((s, x) => s + x.quantity, 0);
+  const hint = !(r.actualHours > 0) ? ' · add your hours later' : '';
+  clearTimeout(undoTimer);
+  V.toast = { msg: `${name} added (${n} today)${wasOff ? ' · day off cleared' : ''}${hint}`, undoFn: () => { if (prev) S.days[key] = prev; else delete S.days[key]; save(); } };
+  undoTimer = setTimeout(() => { V.toast = null; render(); }, 6000);
+  render();
+}
+function quickCard() {
+  const key = dayKey(today()), r = S.days[key];
+  const cnt = n => (r && !r.isDayOff ? r.activities.filter(x => x.typeName === n).reduce((s, x) => s + x.quantity, 0) : 0);
+  let list = recentTypes(5);
+  ['Stage 3', 'Stage 2', 'Stage 1'].forEach(n => { const t = typeNamed(n); if (list.length < 4 && t && !list.includes(t)) list.push(t); });
+  const poles = r && !r.isDayOff ? polesOf(r) : 0;
+  return `<div><div class="row between"><h2>Quick add</h2><span class="sub small">${poles} pole${poles === 1 ? '' : 's'} today</span></div>
+    <div class="qa">${list.map(t => `<button class="chip qchip" data-act="qadd" data-name="${esc(t.name)}">+ ${esc(t.name)}${cnt(t.name) ? `<b>${cnt(t.name)}</b>` : ''}</button>`).join('')}<button class="chip qchip" data-act="qmore">More…</button></div></div>`;
+}
+function quickSheet() {
+  return `<div class="sheet enter"><div class="sheet-in"><div class="sheet-head"><span style="width:60px"></span><b>Quick add to today</b><button data-act="qclose"><b>Done</b></button></div>
+  <div class="sheet-body stack"><div class="sub small">Tap a test type to add one to today. Add as many as you need, then tap Done.</div><div class="qa">${TYPES.map(t => t.name).map(n => { const t = typeNamed(n), r = S.days[dayKey(today())], c = r && !r.isDayOff ? r.activities.filter(x => x.typeName === n).reduce((s, x) => s + x.quantity, 0) : 0; return `<button class="chip qchip" data-act="qadd" data-name="${esc(n)}">+ ${esc(n)}${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div></div></div></div>`;
+}
 function undoDelete() {
+  if (V.toast && V.toast.undoFn) { const f = V.toast.undoFn; clearTimeout(undoTimer); V.toast = null; f(); render(); return; }
   const r = V.toast && V.toast.undo;
   clearTimeout(undoTimer); V.toast = null;
   if (r && !S.days[r.key]) { S.days[r.key] = r; save(); }
@@ -541,6 +571,7 @@ function homeView() {
     ${installDue() ? installBanner() : ''}
     ${reminderDue() ? `<div class="banner"><span>🔔 Don't forget to enter today's work.</span><button class="btn" data-act="enter-today">Enter</button></div>` : ''}
     <button class="hero" data-act="enter-today"><span class="big">⊕</span><div><b>${hasData(r) ? "Update today's work" : "Enter today's work"}</b><span>${fmt(t, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div><span style="margin-left:auto">›</span></button>
+    ${quickCard()}
     <div><h2>This week</h2>${ringCard(s)}</div>
     ${daily.some(d => d.value != null) ? chartCard('Daily performance', barChart(daily.map(d => ({ label: weekdayShort(d.date).charAt(0), value: d.value })))) : ''}
     ${trend.length >= 2 ? chartCard('Weekly trend (8 weeks)', lineChart(trend)) : ''}
@@ -876,8 +907,10 @@ function exportView() {
     <div class="stack" style="gap:10px">
       <button class="btn primary block" data-act="pdf-week">⬆︎ Save / Share PDF</button>
       <button class="btn block" data-act="monthly">📅 Monthly report</button>
+      <button class="btn block" data-act="mgr-export">📤 Export data for manager</button>
     </div>
     <div class="sect-f">“Save / Share PDF” creates the report and opens your share sheet. Choose <i>Save to Files</i>, Mail, Messages or AirDrop.</div>
+    <div class="sect-f" style="margin-top:-6px">“Export data for manager” saves a small data file with your name and every recorded day. Send it to your manager to load into their Manager page.</div>
   </div>`;
 }
 function monthlyView() {
@@ -999,14 +1032,14 @@ function render() {
     case 'export': body = exportView(); break;
     case 'settings': body = settingsView(); break;
   }
-  const toast = V.toast ? `<div class="toast"><span>${esc(V.toast.msg)}</span>${V.toast.undo ? '<button data-act="undo">Undo</button>' : ''}</div>` : '';
+  const toast = V.toast ? `<div class="toast"><span>${esc(V.toast.msg)}</span>${V.toast.undo || V.toast.undoFn ? '<button data-act="undo">Undo</button>' : ''}</div>` : '';
   const menu = V.menu ? `<div class="menu-back" data-act="menu-close"><div class="menu"><b>${esc(V.menu.name)}</b>
     <button class="btn block" data-act="add" data-name="${esc(V.menu.name)}" data-n="5" data-close="1">Add 5</button>
     <button class="btn block" data-act="add" data-name="${esc(V.menu.name)}" data-n="10" data-close="1">Add 10</button>
     ${(V.editor.qty[V.menu.name] || 0) > 0 ? `<button class="btn danger block" data-act="add" data-name="${esc(V.menu.name)}" data-n="${-(V.editor.qty[V.menu.name] || 0)}" data-close="1">Remove all</button>` : ''}
     <button class="btn block" data-act="menu-close">Cancel</button></div></div>` : '';
   const upd = V.update && !V.updDismissed ? `<div class="updbar"><span>✨ A new version is available<small>Tap Update to get the latest improvements. Your data is kept.</small></span><button class="btn" data-act="app-update">Update</button><button class="x" data-act="app-update-dismiss" aria-label="Dismiss">✕</button></div>` : '';
-  $('#app').innerHTML = `<main class="${animMain ? 'enter' : ''}">${upd}${body}</main>${tabbar()}${V.editor ? editorView() : ''}${V.diaryDay ? diaryDaySheet() : ''}${V.installHelp ? installSheet() : ''}${canInstallHere() && !V.gateSkipped && !V.installHelp ? installGate() : ''}${toast}${menu}`;
+  $('#app').innerHTML = `<main class="${animMain ? 'enter' : ''}">${upd}${body}</main>${tabbar()}${V.editor ? editorView() : ''}${V.diaryDay ? diaryDaySheet() : ''}${V.qsheet ? quickSheet() : ''}${V.installHelp ? installSheet() : ''}${canInstallHere() && !V.gateSkipped && !V.installHelp ? installGate() : ''}${toast}${menu}`;
   document.body.style.overflow = (canInstallHere() && !V.gateSkipped && !V.installHelp) ? 'hidden' : '';
   window.scrollTo(0, sy);
   const ns = $('#edSheet'); if (ns) ns.scrollTop = ss;
@@ -1296,6 +1329,22 @@ function savePdf(bytes, name) {
   shareFile(new File([bytes], name, { type: 'application/pdf' }));
 }
 
+function exportForManager() {
+  let name = S.settings.reportName.trim();
+  if (!name) {
+    name = (prompt('Your name is needed so your manager can see whose data this is:', '') || '').trim();
+    if (!name) { flash('Name needed to export'); return; }
+    S.settings.reportName = name; save();
+  }
+  const days = {};
+  Object.values(S.days).filter(hasData).forEach(d => { days[d.key] = d; });
+  const payload = { format: 'pole-tracker-export', v: 1, exportedAt: new Date().toISOString(), appVersion: APP_VERSION,
+    user: { name, employeeNumber: S.settings.reportRoute.trim() },
+    settings: { target: S.settings.target, amber: S.settings.amber, lunch: S.settings.lunch }, days };
+  const fn = `PoleTracker-${name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '')}-${dayKey(new Date())}.json`;
+  shareFile(new File([JSON.stringify(payload)], fn, { type: 'application/json' }));
+}
+
 /* crc + zip (stored) */
 const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
@@ -1410,7 +1459,7 @@ const Viewer = {
 /* ------------------------------------------------------------------ ComGen (pole test comment generator) link */
 /* User guide: a separate page (guide.html next to index.html), shown in the in-app viewer.
    It is saved on the phone the first time, so it opens with no signal. Change GUIDE_VERSION when guide.html changes. */
-const GUIDE_VERSION = '2026-11-28.1', GUIDE_KEY = 'poleGuide';
+const GUIDE_VERSION = '2026-12-11.1', GUIDE_KEY = 'poleGuide';
 async function guideFromCache() { try { const c = await caches.open('pole-guide'), r = await c.match(GUIDE_KEY); return r ? await r.text() : ''; } catch (e) { return ''; } }
 async function fetchGuide() {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
@@ -1780,6 +1829,9 @@ document.addEventListener('click', ev => {
     case 'gate-skip': V.gateSkipped = true; render(); break;
     case 'install-now': if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; render(); }); } else { V.installHelp = true; render(); } break;
     case 'tab': V.tab = d.tab; V.sub = null; window.scrollTo(0, 0); render(); break;
+    case 'qadd': quickAdd(d.name); break;
+    case 'qmore': V.qsheet = true; render(); break;
+    case 'qclose': V.qsheet = false; render(); break;
     case 'enter-today': openEditor(dayKey(today())); break;
     case 'edit': openEditor(d.key); break;
     case 'week': V.weekDate = addDays(weekStart(V.weekDate), 7 * Number(d.n)); render(); break;
@@ -1800,6 +1852,7 @@ document.addEventListener('click', ev => {
     case 'ed-cancel': edCancel(); break;
     case 'ed-save': edSave(); break;
     case 'ed-delete': if (confirm("Delete this day's entry?")) { deleteDay(V.editor.key); V.editor = null; render(); } break;
+    case 'mgr-export': exportForManager(); break;
     case 'pdf-week': try { savePdf(pdfWeek(V.exportDate, S.settings.includeComments), `PolePerformance-Week-${dayKey(weekStart(V.exportDate))}.pdf`); } catch (e) { alert('Could not create the PDF: ' + (e && e.message || e)); } break;
     case 'pdf-month': try { savePdf(pdfMonth(monthData(V.month), S.settings.includeComments), `PolePerformance-Month-${V.month.getFullYear()}-${pad(V.month.getMonth() + 1)}.pdf`); } catch (e) { alert('Could not create the PDF: ' + (e && e.message || e)); } break;
     case 'monthly': V.sub = 'monthly'; window.scrollTo(0, 0); render(); break;
