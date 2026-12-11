@@ -88,6 +88,7 @@ textarea{min-height:110px;resize:vertical}
 .tile .step{display:flex;align-items:center;gap:8px}
 .tile .step button{flex:1;min-height:48px;border:0;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font-size:22px;font-weight:700}
 .tile .step b{min-width:34px;text-align:center;font-size:22px}
+.qa1{display:flex;gap:8px;align-items:center}.qs{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}.qs::-webkit-scrollbar{display:none}.qs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}.qs .qchip,.qm{flex:none;font-size:14px;padding:8px 12px}
 .qa{display:flex;flex-wrap:wrap;gap:8px}.qchip{font-size:15px;padding:10px 14px;display:inline-flex;gap:8px;align-items:center}.qchip b{background:var(--brand);color:#fff;border-radius:99px;min-width:20px;height:20px;font-size:12px;display:inline-grid;place-items:center;padding:0 6px}
 .chip{border:0;background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand);border-radius:99px;padding:7px 12px;font-weight:500}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -251,7 +252,7 @@ main.enter{animation:tabIn .28s ease-out}
 'use strict';
 
 /* ------------------------------------------------------------------ config & data */
-const APP_VERSION = '2026-12-11.2';   // bump this on every release so installed copies show "update available"
+const APP_VERSION = '2026-12-11.4';   // bump this on every release so installed copies show "update available"
 const LS = 'poleTrackerV1';
 const WEEK_START_DOW = 4; // JS getDay(): Thursday = 4
 // Pole work types and minutes per pole
@@ -403,11 +404,11 @@ function quickAdd(name) {
 function quickCard() {
   const key = dayKey(today()), r = S.days[key];
   const cnt = n => (r && !r.isDayOff ? r.activities.filter(x => x.typeName === n).reduce((s, x) => s + x.quantity, 0) : 0);
-  let list = recentTypes(5);
-  ['Stage 3', 'Stage 2', 'Stage 1'].forEach(n => { const t = typeNamed(n); if (list.length < 4 && t && !list.includes(t)) list.push(t); });
+  const list = ['Stage 3', 'Stage 2', 'Stage 1A'].map(typeNamed).filter(Boolean);
+  recentTypes(8).forEach(t => { if (list.length < 5 && !list.includes(t)) list.push(t); });
   const poles = r && !r.isDayOff ? polesOf(r) : 0;
   return `<div><div class="row between"><h2>Quick add</h2><span class="sub small">${poles} pole${poles === 1 ? '' : 's'} today</span></div>
-    <div class="qa">${list.map(t => `<button class="chip qchip" data-act="qadd" data-name="${esc(t.name)}">+ ${esc(t.name)}${cnt(t.name) ? `<b>${cnt(t.name)}</b>` : ''}</button>`).join('')}<button class="chip qchip" data-act="qmore">More…</button></div></div>`;
+    <div class="qa1"><div class="qs">${list.map(t => `<button class="chip qchip" data-act="qadd" data-name="${esc(t.name)}">+ ${esc(t.name)}${cnt(t.name) ? `<b>${cnt(t.name)}</b>` : ''}</button>`).join('')}</div><button class="chip qchip qm" data-act="qmore">More</button></div></div>`;
 }
 function quickSheet() {
   return `<div class="sheet enter"><div class="sheet-in"><div class="sheet-head"><span style="width:60px"></span><b>Quick add to today</b><button data-act="qclose"><b>Done</b></button></div>
