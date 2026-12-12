@@ -12,15 +12,15 @@
 <style>
 :root{
   --bg:#f3f7fa; --card:#ffffff; --card2:#e6eef3; --text:#0e2236; --sub:#5a6e80; --line:#dce5ec; --head:#0b2a4a;
-  --brand:#07806c; --brand2:#0d9a82; --green:#1fa55a; --orange:#d97a0a; --red:#d13a3a; --purple:#7a4fd6; --grey:#8393a2;
+  --brand:#07806c; --brand2:#0d9a82; --green:#35a02f; --orange:#d97a0a; --red:#d13a3a; --purple:#7a4fd6; --grey:#8393a2;
   --grad:linear-gradient(135deg,#0b3b66 0%,#08706f 62%,#0a9a85 100%);
   --shadow:0 1px 2px rgba(11,42,74,.06),0 8px 24px rgba(11,42,74,.07);
   --tab:#ffffff; color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#07131f;--card:#0e2236;--card2:#153048;--text:#e8f1f7;--sub:#8fa6b8;--line:#1d3a54;--head:#eaf3f8;--tab:#0a1b2c;--brand:#2fd4a7;--brand2:#0e8f80;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);color-scheme:dark}
+  :root:not([data-theme="light"]){--bg:#050e18;--card:#10273f;--card2:#1a3b5a;--text:#dce8f0;--sub:#92a9bb;--line:#27486a;--green:#5fd35a;--head:#eaf3f8;--tab:#0a1b2c;--brand:#2fd4a7;--brand2:#0e8f80;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);color-scheme:dark}
 }
-:root[data-theme="dark"]{--bg:#07131f;--card:#0e2236;--card2:#153048;--text:#e8f1f7;--sub:#8fa6b8;--line:#1d3a54;--head:#eaf3f8;--tab:#0a1b2c;--brand:#2fd4a7;--brand2:#0e8f80;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);color-scheme:dark}
+:root[data-theme="dark"]{--bg:#050e18;--card:#10273f;--card2:#1a3b5a;--text:#dce8f0;--sub:#92a9bb;--line:#27486a;--green:#5fd35a;--head:#eaf3f8;--tab:#0a1b2c;--brand:#2fd4a7;--brand2:#0e8f80;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body,button,a,label,summary,[role=button],.tile,.step,.day{touch-action:manipulation}
 input,select,textarea{font-size:max(16px,1em)}
@@ -244,6 +244,22 @@ main.enter{animation:tabIn .28s ease-out}
 .wstrip{display:grid;grid-template-columns:repeat(3,1fr);padding:10px 8px;text-align:center}
 .wstrip div+div{border-left:1px solid var(--line)}.wstrip b{display:block;font-size:20px;font-weight:800}.wstrip small{color:var(--sub);font-size:12px}
 
+/* ---- visual refresh: compact home list, consistent cards, glow ring, week strips, richer dark mode ---- */
+:root{--rad:18px}
+.stack{gap:14px}
+.qlist .link{padding:10px 12px;margin-bottom:8px;gap:12px}.qlist .link .ic{width:34px;height:34px;border-radius:10px;font-size:17px}.qlist .link .ic svg{width:19px;height:19px}.qlist .link b{font-size:15.5px}.qlist .link span.sub{display:none}
+.card,.link,.sect,.acc,.banner,.install,.wstrip{border-radius:var(--rad)}
+.acc,.banner,.install{border:1px solid var(--line);box-shadow:var(--shadow)}
+.banner{border-color:color-mix(in srgb,var(--orange) 35%,var(--line))}
+.day,.daywrap{border-radius:16px}
+h3{font-weight:700;color:var(--head);font-size:16px;letter-spacing:-.1px}
+.sect-h{letter-spacing:.4px;font-weight:600}
+.ring-fg{filter:drop-shadow(0 0 5px color-mix(in srgb,currentColor 55%,transparent))}
+.ringcard{background:linear-gradient(160deg,color-mix(in srgb,var(--brand) 7%,var(--card)),var(--card) 60%)}
+.day .r b.mono{font-size:16px}
+.day.st{position:relative;padding-left:24px}.day.st:before{content:"";position:absolute;left:10px;top:12px;bottom:12px;width:5px;border-radius:3px;background:var(--sc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card,:root:not([data-theme="light"]) .link,:root:not([data-theme="light"]) .day{border-color:var(--line)}:root:not([data-theme="light"]) .toast{background:#1d3f60}}
+:root[data-theme="dark"] .toast{background:#1d3f60}
 
 </style>
 </head>
@@ -256,7 +272,7 @@ main.enter{animation:tabIn .28s ease-out}
 'use strict';
 
 /* ------------------------------------------------------------------ config & data */
-const APP_VERSION = '2026-12-11.8';   // bump this on every release so installed copies show "update available"
+const APP_VERSION = '2026-12-12.2';   // bump this on every release so installed copies show "update available"
 const LS = 'poleTrackerV1';
 const WEEK_START_DOW = 4; // JS getDay(): Thursday = 4
 // Pole work types and minutes per pole
@@ -309,7 +325,7 @@ const pct = p => p == null ? '—' : (p * 100).toFixed(1) + '%';
 const target = () => Math.max(1, S.settings.target) / 100;
 const amber = () => Math.min(Math.max(0, S.settings.amber) / 100, target());
 const perfVar = p => p == null ? 'var(--sub)' : p >= target() ? 'var(--green)' : p >= amber() ? 'var(--orange)' : 'var(--red)';
-const perfHex = p => p == null ? '#737373' : p >= target() ? '#219e47' : p >= amber() ? '#db800d' : '#d13333';
+const perfHex = p => p == null ? '#737373' : p >= target() ? '#35a02f' : p >= amber() ? '#db800d' : '#d13333';
 const hhmm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const toMin = s => { const [h, m] = (s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 const weekdayShort = d => fmt(d, { weekday: 'short' });
@@ -478,14 +494,6 @@ function lineChart(points, h = 150) {
 }
 
 /* ------------------------------------------------------------------ update notice */
-function launchInfo() {
-  try {
-    const n = performance.getEntriesByType('navigation')[0];
-    const sw = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
-    const ms = n ? Math.round(n.domContentLoadedEventEnd) : null;
-    return `${sw ? 'Saved copy (fast)' : 'Network (no saved copy used)'}${ms != null ? ' · ready in ' + ms + ' ms' : ''}`;
-  } catch (e) { return 'unknown'; }
-}
 let lastUpdCheck = 0;
 const pageBase = () => location.href.split('#')[0].split('?')[0];
 async function checkUpdate(force) {
@@ -531,7 +539,7 @@ const weekMetrics = s => `<div class="grid3">${metric('Total Poles', s.poles, PO
 function ringCard(s) {
   const C = 2 * Math.PI * 52, frac = s.perf == null ? 0 : Math.min(1, s.perf / target()), off = C * (1 - frac);
   const state = s.perf == null ? 'No data yet' : s.perf >= target() ? 'On target 🎯' : s.perf >= amber() ? 'Close to target' : 'Below target';
-  return `<div class="card ringcard"><div class="ringwrap"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52" style="--c:${C.toFixed(1)};--o:${off.toFixed(1)};stroke:${perfVar(s.perf)}" transform="rotate(-90 60 60)"/></svg>
+  return `<div class="card ringcard"><div class="ringwrap"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52" style="--c:${C.toFixed(1)};--o:${off.toFixed(1)};stroke:${perfVar(s.perf)};color:${perfVar(s.perf)}" transform="rotate(-90 60 60)"/></svg>
     <div class="ringtxt"><b class="mono" style="color:${perfVar(s.perf)}">${pct(s.perf)}</b><span>weekly<br>performance</span></div></div>
     <div class="ringstats"><div class="rs-state" style="color:${perfVar(s.perf)}">${state}</div>
       <div class="rs"><span>Total poles</span><b class="mono">${s.poles}</b></div>
@@ -603,7 +611,7 @@ function homeView() {
     <div><h2>This week</h2>${ringCard(s)}</div>
     ${daily.some(d => d.value != null) ? chartCard('Daily performance', barChart(daily.map(d => ({ label: weekdayShort(d.date).charAt(0), value: d.value })))) : ''}
     ${trend.length >= 2 ? chartCard('Weekly trend (8 weeks)', lineChart(trend)) : ''}
-    <div><h2>Quick access</h2>
+    <div class="qlist"><h2>Quick access</h2>
       <button class="link" data-act="tab" data-tab="week"><span class="ic">${mkIcon('<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')}</span><div><b>View this week</b><span class="sub small">See daily totals and performance</span></div><span class="chev">›</span></button>
       <button class="link" data-act="tab" data-tab="export"><span class="ic">${mkIcon('<path d="M12 15V3.8M7.8 8 12 3.8 16.2 8"/><path d="M5 12.5v5.2A2.3 2.3 0 0 0 7.3 20h9.4a2.3 2.3 0 0 0 2.3-2.3v-5.2"/>')}</span><div><b>Export a week</b><span class="sub small">Create a PDF to share</span></div><span class="chev">›</span></button>
       <button class="link" data-act="guide"><span class="ic">${mkIcon(SICON.guide)}</span><div><b>User guide</b><span class="sub small">Step-by-step help with screenshots</span></div><span class="chev">›</span></button>
@@ -631,7 +639,9 @@ function dayRow(date) {
   else if (autoOff(date)) right = `<div><b class="sub">Day Off</b><div class="small sub">nothing entered</div></div>`;
   else right = `<span class="sub">Not entered</span>`;
   const has = hasData(r);
-  const row = `<div class="day" data-act="edit" data-key="${k}" role="button"><div class="dl"><b>${fmt(date, { weekday: 'long' })}</b><div class="sub small">${dm(date)}</div></div><div class="r">${right}</div><span class="sub">›</span></div>`;
+  const pf = r && !r.isDayOff ? perfOf(r) : null;
+  const strip = r && r.isDayOff ? 'var(--grey)' : (r && (r.actualHours > 0 || r.activities.length)) ? (pf == null ? 'var(--sub)' : perfVar(pf)) : 'var(--line)';
+  const row = `<div class="day st" style="--sc:${strip}" data-act="edit" data-key="${k}" role="button"><div class="dl"><b>${fmt(date, { weekday: 'long' })}</b><div class="sub small">${dm(date)}</div></div><div class="r">${right}</div><span class="sub">›</span></div>`;
   return has ? `<div class="daywrap" data-key="${k}"><div class="dayclear" aria-hidden="true">Clear day</div>${row}</div>` : `<div class="daywrap">${row}</div>`;
 }
 
@@ -1017,7 +1027,6 @@ function settingsView() {
   <div class="sect" style="padding:12px 14px;margin-bottom:14px">
     <div class="row between">
       <div><b>Version</b><div class="sub small mono">${APP_VERSION}</div></div>
-      <div><b>Last launch</b><div class="sub small mono">${launchInfo()}</div></div>
       ${V.update ? `<button class="btn primary" data-act="app-update">Update now</button>` : `<button class="btn" data-act="check-update">Check for updates</button>`}
     </div>
     ${V.update ? `<div style="margin-top:8px"><b style="color:var(--brand)">✨ New version available${V.latest ? ' (' + esc(V.latest) + ')' : ''}</b></div>` : ''}
