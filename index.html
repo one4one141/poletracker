@@ -261,6 +261,13 @@ h3{font-weight:700;color:var(--head);font-size:16px;letter-spacing:-.1px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card,:root:not([data-theme="light"]) .link,:root:not([data-theme="light"]) .day{border-color:var(--line)}:root:not([data-theme="light"]) .toast{background:#1d3f60}}
 :root[data-theme="dark"] .toast{background:#1d3f60}
 
+.est{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px;padding:12px;margin-bottom:8px}
+.est{border-left:5px solid var(--ec)}
+.estb{display:inline-block;color:#fff;background:var(--ec);font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;border-radius:6px;padding:2px 7px;margin-bottom:4px}
+.estm{flex:1;min-width:0}.estm b{font-size:16px;display:block;overflow-wrap:anywhere}.estm div{font-size:14px;color:var(--sub)}
+.estc{flex:none;min-width:84px;background:color-mix(in srgb,var(--brand) 13%,transparent);color:var(--brand)}.estc.estok{background:var(--brand);color:#fff}
+.estsel{background:var(--brand);color:#fff}
+input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:17px;-webkit-appearance:none;appearance:none}
 </style>
 </head>
 <body>
@@ -272,7 +279,7 @@ h3{font-weight:700;color:var(--head);font-size:16px;letter-spacing:-.1px}
 'use strict';
 
 /* ------------------------------------------------------------------ config & data */
-const APP_VERSION = '2026-12-12.2';   // bump this on every release so installed copies show "update available"
+const APP_VERSION = '2026-12-14.1';   // bump this on every release so installed copies show "update available"
 const LS = 'poleTrackerV1';
 const WEEK_START_DOW = 4; // JS getDay(): Thursday = 4
 // Pole work types and minutes per pole
@@ -420,6 +427,30 @@ function quickAdd(name) {
   V.toast = { msg: `${name} added (${n} today)${wasOff ? ' · day off cleared' : ''}${hint}`, undoFn: () => { if (prev) S.days[key] = prev; else delete S.days[key]; save(); } };
   undoTimer = setTimeout(() => { V.toast = null; render(); }, 6000);
   render();
+}
+const EST = [["Pole test", "PT", "General Pole Testing", "pole test general testing"], ["Pole test", "PT/FAA4167L", "Waiting for TM Setup", "tm traffic management waiting setup"], ["Pole test", "PT/FAA6848I", "Request Test", "request"], ["Pole test", "PT/IBKNOCRS", "Pole Test - Restricted Resource", "restricted resource"], ["Pole test", "PT/FAA4167M", "Working near water", "water river canal"], ["Pole test", "PT/FAA4257N", "Network rail", "nr railway rail"], ["Leave", "*AL", "Annual leave, special leave & unpaid leave", "holiday al special unpaid"], ["Learning", "TWA/10051013", "All training - including CBT & Instructor Led", "cbt course elearning e-learning instructor led"], ["Leave", "*SL", "Sick Leave", "sick illness ill unwell"], ["Vehicle / tools", "VSS", "Servicing, maintenance, change over etc.", "van vehicle service mot"], ["Vehicle / tools", "VSS/IBHE9TWU", "Vehicle Breakdowns", "breakdown broke down van recovery"], ["Operations", "TEAM", "Team meetings", "meeting huddle brief"], ["Operations", "SUBTN", "Cover for Patch Lead", "sub patch lead cover"], ["Vehicle / tools", "TOOL", "Tools, Supply & Maintenance", "tools supply maintenance equipment"], ["Learning", "TWA/IBKN13LR", "Buddying", "buddy mentor"], ["Vehicle / tools", "TOOL/FAA5805T", "Resistograph down-time", "resistograph downtime equipment"], ["Operations", "PLN/FAA1721W", "Gold Users / UAT", "gold uat user acceptance testing"], ["Operations", "SR", "Union Time", "union rep"], ["Operations", "TCS", "Travel Time (ONLY to and from training or lodge)", "travel lodge training"], ["Weather / misc", "MISC/IBAGNDWX", "ESI Testing", "esi"], ["Learning", "PDT", "Personal Development Time", "development pdt"], ["Weather / misc", "MISC/IACTG6EG", "Volunteering", "volunteer charity"], ["Operations", "PAT", "Personal Administration Time (Only for completing Your Say Surveys)", "admin your say survey"], ["Operations", "PP/IBKM0DWF", "Section 81", "s81 section81"], ["Learning", "TWA/IBKN13NT", "Future Leaders", "leaders leadership"], ["Operations", "HDU", "Damage Task", "damage"], ["Operations", "HL", "Damage Task", "damage"], ["Weather / misc", "MISC/IBAA5JHJ", "Inclement Weather South", "weather storm rain wind"], ["Weather / misc", "MISC/IBAA5JKM", "Inclement Weather North", "weather storm rain wind"], ["Weather / misc", "MISC/IBEHA3TF", "SNOW DOWNTIME EAST OF ENGLAND", "snow ice weather east"], ["Weather / misc", "MISC/IBEHA3UG", "SNOW DOWNTIME LONDON", "snow ice weather"], ["Weather / misc", "MISC/IBEHA3VH", "SNOW DOWNTIME MIDLANDS & NW", "snow ice weather midlands north west nw"], ["Weather / misc", "MISC/IBEHA3WJ", "SNOW DOWNTIME NORTH EAST", "snow ice weather ne"], ["Weather / misc", "MISC/IBEHA4AM", "SNOW DOWNTIME SOUTH EAST", "snow ice weather se"], ["Weather / misc", "MISC/IBEHA4DR", "SNOW DOWNTIME SOUTH WEST", "snow ice weather sw"], ["Weather / misc", "MISC/IBEHA4ES", "SNOW DOWNTIME WALES/MARCHES/NH", "snow ice weather wales marches"], ["Weather / misc", "MISC/IBEHA4FT", "SNOW DOWNTIME SCOTLAND", "snow ice weather scotland"], ["Operations", "SUB", "Cover for Patch Lead", "sub patch lead cover"], ["Vehicle / tools", "TOOL", "Stores", "stores"], ["Operations", "WMC", "Control Support", "control wmc"]];  // [category, code, description, extra search words]
+const EST_COL = { 'Pole test': '#2f6fb3', 'Leave': '#b03a2e', 'Learning': '#3a8a5c', 'Vehicle / tools': '#c9822b', 'Operations': '#4a5d70', 'Weather / misc': '#6a49b0' };
+const estNorm = t => String(t).toLowerCase().replace(/[^a-z0-9*&]+/g, ' ').trim();
+function estFilter() {
+  const toks = estNorm(V.estQ || '').split(' ').filter(Boolean);
+  return EST.filter(e => (!V.estCat || V.estCat === 'All' || e[0] === V.estCat) &&
+    toks.every(t => estNorm(e[1] + ' ' + e[2] + ' ' + e[3] + ' ' + e[0]).includes(t) || estNorm(e[1]).replace(/ /g, '').includes(t)));
+}
+function estResults() {
+  const list = estFilter();
+  if (!list.length) return `<div class="card" style="text-align:center"><b>No match</b><div class="sub small" style="margin-top:4px">Try a code, or a different word (for example “training”, “sick”, “snow” or “van”).</div></div>`;
+  return `<div class="sub small" style="margin:0 2px 8px">${list.length} estimate${list.length === 1 ? '' : 's'}</div>` + list.map(e => `<div class="est" style="--ec:${EST_COL[e[0]] || '#555'}"><div class="estm"><span class="estb">${esc(e[0])}</span><b class="mono">${esc(e[1])}</b><div>${esc(e[2])}</div></div><button class="btn estc" data-act="est-copy" data-code="${esc(e[1])}">Copy</button></div>`).join('');
+}
+function estSheet() {
+  const cats = ['All', ...Object.keys(EST_COL)];
+  return `<div class="sheet enter"><div class="sheet-in"><div class="sheet-top"><div class="sheet-head"><span style="width:60px"></span><b>Booking estimates</b><button data-act="est-close"><b>Done</b></button></div>
+    <div style="padding:10px 16px 6px"><input type="search" id="estQ" placeholder="Search e.g. CBT, sick, snow, van…" value="${esc(V.estQ || '')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>
+    <div class="qs" style="padding:0 16px 10px">${cats.map(c => `<button class="chip qchip ${(V.estCat || 'All') === c ? 'estsel' : ''}" data-act="est-cat" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+    <div class="sheet-body" id="estRes">${estResults()}</div></div></div>`;
+}
+async function copyText(t) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch (e) {}
+  try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, 9999); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
 }
 function quickClear(name) {
   const key = dayKey(today()), old = S.days[key]; if (!old) return;
@@ -614,6 +645,7 @@ function homeView() {
     <div class="qlist"><h2>Quick access</h2>
       <button class="link" data-act="tab" data-tab="week"><span class="ic">${mkIcon('<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')}</span><div><b>View this week</b><span class="sub small">See daily totals and performance</span></div><span class="chev">›</span></button>
       <button class="link" data-act="tab" data-tab="export"><span class="ic">${mkIcon('<path d="M12 15V3.8M7.8 8 12 3.8 16.2 8"/><path d="M5 12.5v5.2A2.3 2.3 0 0 0 7.3 20h9.4a2.3 2.3 0 0 0 2.3-2.3v-5.2"/>')}</span><div><b>Export a week</b><span class="sub small">Create a PDF to share</span></div><span class="chev">›</span></button>
+      <button class="link" data-act="est-open"><span class="ic">${mkIcon('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>')}</span><div><b>Booking estimates</b><span class="sub small">Search codes and copy them</span></div><span class="chev">›</span></button>
       <button class="link" data-act="guide"><span class="ic">${mkIcon(SICON.guide)}</span><div><b>User guide</b><span class="sub small">Step-by-step help with screenshots</span></div><span class="chev">›</span></button>
       <a class="link" href="https://apps.powerapps.com/play/e/default-a7f35688-9c00-4d5e-ba41-29f146377ab0/a/430b23fe-44b6-4f54-82f8-bb5f13338e6c?tenantId=a7f35688-9c00-4d5e-ba41-29f146377ab0&amp;source=curatedApps&amp;hint=e0e32e03-8a50-4b24-b1f7-3d12fb78389c&amp;sourcetime=1793974396601" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.1 1.8 5.5 4.8"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.2 14.4c2.5-.2 4.1 1.3 4.5 3.9"/></svg></span><div><b>Team app</b><span class="sub small">Open the team app</span></div><span class="chev">↗</span></a>
     </div>
@@ -1079,7 +1111,7 @@ function render() {
     ${(V.editor.qty[V.menu.name] || 0) > 0 ? `<button class="btn danger block" data-act="add" data-name="${esc(V.menu.name)}" data-n="${-(V.editor.qty[V.menu.name] || 0)}" data-close="1">Remove all</button>` : ''}
     <button class="btn block" data-act="menu-close">Cancel</button></div></div>` : '';
   const upd = V.update && !V.updDismissed ? `<div class="updbar"><span>✨ A new version is available<small>Tap Update to get the latest improvements. Your data is kept.</small></span><button class="btn" data-act="app-update">Update</button><button class="x" data-act="app-update-dismiss" aria-label="Dismiss">✕</button></div>` : '';
-  $('#app').innerHTML = `<main class="${animMain ? 'enter' : ''}">${upd}${body}</main>${tabbar()}${V.editor ? editorView() : ''}${V.diaryDay ? diaryDaySheet() : ''}${V.qsheet ? quickSheet() : ''}${qm}${V.installHelp ? installSheet() : ''}${canInstallHere() && !V.gateSkipped && !V.installHelp ? installGate() : ''}${toast}${menu}`;
+  $('#app').innerHTML = `<main class="${animMain ? 'enter' : ''}">${upd}${body}</main>${tabbar()}${V.editor ? editorView() : ''}${V.diaryDay ? diaryDaySheet() : ''}${V.qsheet ? quickSheet() : ''}${V.est ? estSheet() : ''}${qm}${V.installHelp ? installSheet() : ''}${canInstallHere() && !V.gateSkipped && !V.installHelp ? installGate() : ''}${toast}${menu}`;
   document.body.style.overflow = (canInstallHere() && !V.gateSkipped && !V.installHelp) ? 'hidden' : '';
   window.scrollTo(0, sy);
   const ns = $('#edSheet'); if (ns) ns.scrollTop = ss;
@@ -1870,6 +1902,10 @@ document.addEventListener('click', ev => {
     case 'install-now': if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; render(); }); } else { V.installHelp = true; render(); } break;
     case 'tab': V.tab = d.tab; V.sub = null; window.scrollTo(0, 0); render(); break;
     case 'qadd': quickAdd(d.name); break;
+    case 'est-open': V.est = true; V.estQ = ''; V.estCat = 'All'; render(); setTimeout(() => { const q = document.getElementById('estQ'); if (q && !/iPhone|iPad/.test(navigator.userAgent)) q.focus(); }, 350); break;
+    case 'est-close': V.est = false; render(); break;
+    case 'est-cat': V.estCat = d.c; render(); break;
+    case 'est-copy': copyText(d.code).then(ok => { el.textContent = ok ? 'Copied ✓' : 'Press and hold to copy'; el.classList.toggle('estok', ok); setTimeout(() => { el.textContent = 'Copy'; el.classList.remove('estok'); }, 1600); }); break;
     case 'qclear': quickClear(d.name); break;
     case 'qmenu-close': if (el.classList.contains('menu-back') && ev.target !== el) break; V.qmenu = null; render(); break;
     case 'qmore': V.qsheet = true; render(); break;
@@ -1972,6 +2008,7 @@ function updateDerived() {
   const l = $('#liveBar'); if (l) { const t = document.createElement('div'); t.innerHTML = liveBar(e); if (t.firstChild) l.innerHTML = t.firstChild.innerHTML; }
 }
 document.addEventListener('input', ev => {
+  if (ev.target.id === 'estQ') { V.estQ = ev.target.value; const r = document.getElementById('estRes'); if (r) r.innerHTML = estResults(); return; }
   const t = ev.target, id = t.id, e = V.editor;
   if (id === 'edWorking') { e.working = t.value; e.tUsed = false; updateDerived(); }
   else if (id === 'edDown') { e.down = t.value; updateDerived(); }
