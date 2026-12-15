@@ -268,6 +268,19 @@ h3{font-weight:700;color:var(--head);font-size:16px;letter-spacing:-.1px}
 .estc{flex:none;min-width:84px;background:color-mix(in srgb,var(--brand) 13%,transparent);color:var(--brand)}.estc.estok{background:var(--brand);color:#fff}
 .estsel{background:var(--brand);color:#fff}
 input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:17px;-webkit-appearance:none;appearance:none}
+/* ---- Christmas theme ---- */
+#snow{position:fixed;inset:0;pointer-events:none;z-index:30}
+.xmas .hero{background:radial-gradient(120% 150% at 100% 0%,rgba(255,255,255,.18),transparent 55%),linear-gradient(100deg,#9f1d2c,#c0392b 45%,#1f7a4a)!important;box-shadow:0 12px 28px rgba(150,30,40,.3)!important}
+.xmas h1:after{background:linear-gradient(90deg,#c0392b,#2e9b5f)}
+.xmas .greet{color:#c0392b}.xmas.xdark .greet{color:#ff8a80}
+.xmas .tabbar .tab.on .pill{background:color-mix(in srgb,#c0392b 16%,transparent)}.xmas .tabbar .tab.on{color:#c0392b}.xmas.xdark .tabbar .tab.on{color:#ff8a80}
+.grow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-6px 2px 14px}.grow .greet{margin:0;min-width:0;font-size:17px}.xcount{flex:none;white-space:nowrap;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;background:color-mix(in srgb,#2e9b5f 14%,transparent);color:#1f7a4a}.xmas.xdark .xcount{color:#7fe0a8}
+.lights{position:relative;height:22px;margin:-4px -16px 2px;overflow:hidden}
+.lights:before,.lights:after{content:"";position:absolute;inset:0;background-repeat:repeat-x;background-size:96px 22px}
+.lights:before{background-image:radial-gradient(circle at 12px 11px,#ff4d4d 5px,transparent 6px),radial-gradient(circle at 60px 11px,#4dd2ff 5px,transparent 6px);filter:drop-shadow(0 0 4px #ff4d4d);animation:tw 1.6s ease-in-out infinite}
+.lights:after{background-image:radial-gradient(circle at 36px 11px,#ffd23f 5px,transparent 6px),radial-gradient(circle at 84px 11px,#5ee07a 5px,transparent 6px);filter:drop-shadow(0 0 4px #ffd23f);animation:tw 1.6s ease-in-out infinite .8s}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.lights:before,.lights:after{animation:none}}
 </style>
 </head>
 <body>
@@ -279,7 +292,7 @@ input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);
 'use strict';
 
 /* ------------------------------------------------------------------ config & data */
-const APP_VERSION = '2026-12-14.1';   // bump this on every release so installed copies show "update available"
+const APP_VERSION = '2026-12-15.2';   // bump this on every release so installed copies show "update available"
 const LS = 'poleTrackerV1';
 const WEEK_START_DOW = 4; // JS getDay(): Thursday = 4
 // Pole work types and minutes per pole
@@ -298,7 +311,7 @@ const RENAME = { 'Periodic Stage 1': 'Stage 1', 'Periodic Stage 1A': 'Stage 1A',
 const canon = n => RENAME[n] || n;
 
 const DEFAULTS = {
-  target: 100, amber: 85, lunch: 40, appearance: 'system', reportName: '', reportRoute: '',
+  target: 100, amber: 85, lunch: 40, appearance: 'system', xmas: 'auto', reportName: '', reportRoute: '',
   includeComments: true, calcStart: 480, calcEnd: 1020, calcLunch: false,
   reminder: false, reminderMin: 1020, lastBackup: 0, installDismissed: 0
 };
@@ -569,7 +582,7 @@ const TREND_ICON = mkIcon('<path d="M3.5 17.5 9.5 11l4 4 7-8"/><path d="M15 7h5.
 const weekMetrics = s => `<div class="grid3">${metric('Total Poles', s.poles, POLE_ICON)}${metric('Net Hours', hrs(s.net), CLOCK_ICON)}${metric('Performance', pct(s.perf), TREND_ICON, perfVar(s.perf))}</div>`;
 function ringCard(s) {
   const C = 2 * Math.PI * 52, frac = s.perf == null ? 0 : Math.min(1, s.perf / target()), off = C * (1 - frac);
-  const state = s.perf == null ? 'No data yet' : s.perf >= target() ? 'On target 🎯' : s.perf >= amber() ? 'Close to target' : 'Below target';
+  const state = s.perf == null ? 'No data yet' : s.perf >= target() ? (xmasOn() ? 'On target 🎁' : 'On target 🎯') : s.perf >= amber() ? 'Close to target' : 'Below target';
   return `<div class="card ringcard"><div class="ringwrap"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52" style="--c:${C.toFixed(1)};--o:${off.toFixed(1)};stroke:${perfVar(s.perf)};color:${perfVar(s.perf)}" transform="rotate(-90 60 60)"/></svg>
     <div class="ringtxt"><b class="mono" style="color:${perfVar(s.perf)}">${pct(s.perf)}</b><span>weekly<br>performance</span></div></div>
     <div class="ringstats"><div class="rs-state" style="color:${perfVar(s.perf)}">${state}</div>
@@ -633,8 +646,20 @@ function homeView() {
   const needBackup = Object.keys(S.days).length > 0 && Date.now() - S.settings.lastBackup > 14 * 864e5;
   const hr = new Date().getHours(), part = hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening';
   const first = (S.settings.reportName || '').trim().split(/\s+/)[0];
-  const greet = `Good ${part}${first ? ', ' + esc(first) : ''}`;
-  return `<h1>Pole Test Tracker</h1><div class="greet">${greet}</div><div class="stack">
+  let greet = `Good ${part}${first ? ', ' + esc(first) : ''}`;
+  let xl = '';
+  if (xmasOn()) {
+    const n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate(), nm = first ? ', ' + esc(first) : '';
+    const left = Math.round((new Date(n.getFullYear(), 11, 25) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
+    if (md === 1225) greet = `Merry Christmas${nm} 🎅`;
+    else if (md === 1224) greet = `Merry Christmas Eve${nm} 🎄`;
+    else if (md === 1226) greet = `Happy Boxing Day${nm} 🎁`;
+    else if (md === 1231) greet = `Happy New Year's Eve${nm} 🥂`;
+    else if (md === 101) greet = `Happy New Year${nm} 🎆`;
+    else greet += ' 🎄';
+    if (left > 0) xl = `<div class="xcount">⛄ ${left} day${left === 1 ? '' : 's'} to Xmas</div>`;
+  }
+  return `${xmasOn() ? '<div class="lights" aria-hidden="true"></div>' : ''}<h1>Pole Test Tracker</h1><div class="grow"><div class="greet">${greet}</div>${xl}</div><div class="stack">
     ${installDue() ? installBanner() : ''}
     ${reminderDue() ? `<div class="banner"><span>🔔 Don't forget to enter today's work.</span><button class="btn" data-act="enter-today">Enter</button></div>` : ''}
     <button class="hero" data-act="enter-today"><span class="big">⊕</span><div><b>${hasData(r) ? "Update today's work" : "Enter today's work"}</b><span>${fmt(t, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div><span style="margin-left:auto">›</span></button>
@@ -1042,7 +1067,8 @@ function settingsView() {
     <input type="text" id="sName" placeholder="Your name" value="${esc(s.reportName)}" autocomplete="name">
     <input type="text" id="sRoute" placeholder="Employee number" value="${esc(s.reportRoute)}">
   </div><div class="acc-note">Printed at the top of exported PDFs. Leave blank to hide.</div>`;
-  const appear = `<select id="sAppear"><option value="system" ${s.appearance === 'system' ? 'selected' : ''}>Follow device</option><option value="light" ${s.appearance === 'light' ? 'selected' : ''}>Light</option><option value="dark" ${s.appearance === 'dark' ? 'selected' : ''}>Dark</option></select>`;
+  const appear = `<select id="sAppear"><option value="system" ${s.appearance === 'system' ? 'selected' : ''}>Follow device</option><option value="light" ${s.appearance === 'light' ? 'selected' : ''}>Light</option><option value="dark" ${s.appearance === 'dark' ? 'selected' : ''}>Dark</option></select>
+    <div class="small sub" style="margin:12px 2px 6px">🎄 Christmas theme</div><select id="sXmas"><option value="auto" ${s.xmas === 'auto' ? 'selected' : ''}>Automatic (1 Dec – 5 Jan)</option><option value="on" ${s.xmas === 'on' ? 'selected' : ''}>Always on</option><option value="off" ${s.xmas === 'off' ? 'selected' : ''}>Off</option></select><div class="acc-note">Snow, twinkling lights, a countdown and festive colours.</div>`;
   const install = `<button class="btn primary block" data-act="${deferredInstall ? 'install-now' : 'install-help'}">📲 ${deferredInstall ? 'Install the app' : 'Show me how'}</button><div class="acc-note">Recommended: it keeps the app full screen and protects your data from Safari's 7-day clean-up.</div>`;
   const backup = `<div class="stack" style="gap:10px">
     <div class="small sub">${nm} day${nm === 1 ? '' : 's'} stored on this device · Last backup: ${lastB}</div>
@@ -1088,9 +1114,50 @@ function tabbar() {
   const t = (id, l) => `<button class="tab ${V.tab === id ? 'on' : ''}" data-act="tab" data-tab="${id}" aria-label="${l}" ${V.tab === id ? 'aria-current="page"' : ''}><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg></span>${l}</button>`;
   return `<nav class="tabbar"><div class="tabbar-in">${t('home', 'Home')}${t('week', 'Week')}${t('diary', 'Diary')}${t('export', 'Export')}${t('settings', 'Settings')}</div></nav>`;
 }
+function xmasOn() {
+  const m = S.settings.xmas || 'auto';
+  if (m === 'on') return true; if (m === 'off') return false;
+  const n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate();
+  return md >= 1201 || md <= 105;
+}
+let snow = null;
+function snowStart() {
+  if (snow) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'); cv.id = 'snow'; document.body.appendChild(cv);
+  const cx = cv.getContext('2d'); let W = 0, H = 0, fl = [], raf = 0, last = 0;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const want = Math.min(70, Math.round(W / 6)); while (fl.length < want) fl.push(mk(true)); fl.length = want; };
+  const mk = rnd => ({ x: Math.random() * W, y: rnd ? Math.random() * H : -8, r: 1.2 + Math.random() * 2.6, v: 18 + Math.random() * 34, ph: Math.random() * 6.28, sw: 8 + Math.random() * 16 });
+  const frame = t => {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+    const dark = document.documentElement.classList.contains('xdark');
+    cx.clearRect(0, 0, W, H);
+    for (const f of fl) {
+      f.y += f.v * dt; f.ph += dt * 0.9; f.x += Math.sin(f.ph) * f.sw * dt;
+      if (f.y > H + 8) { Object.assign(f, mk(false)); f.x = Math.random() * W; }
+      cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283);
+      cx.fillStyle = dark ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.95)'; cx.fill();
+      if (!dark) { cx.lineWidth = 1; cx.strokeStyle = 'rgba(90,135,195,.7)'; cx.stroke(); }
+    }
+  };
+  const vis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  size(); addEventListener('resize', size); document.addEventListener('visibilitychange', vis);
+  raf = requestAnimationFrame(frame);
+  snow = { stop() { cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', size); document.removeEventListener('visibilitychange', vis); cv.remove(); snow = null; } };
+}
+function xmasSync() {
+  const on = xmasOn(), root = document.documentElement;
+  root.classList.toggle('xmas', on);
+  const t = S.settings.appearance, dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  root.classList.toggle('xdark', dark);
+  if (on) snowStart(); else if (snow) snow.stop();
+}
 let lastTabShown = null, lastSheetShown = '', animMain = false, animSheet = '';
 function render() {
-  document.documentElement.dataset.theme = S.settings.appearance;
+  document.documentElement.dataset.theme = S.settings.appearance; xmasSync();
   animMain = lastTabShown !== null && lastTabShown !== V.tab; lastTabShown = V.tab;
   const sheetNow = V.editor ? 'ed' : V.diaryDay ? 'dd' : ''; animSheet = sheetNow && sheetNow !== lastSheetShown ? sheetNow : ''; lastSheetShown = sheetNow;
   const sy = window.scrollY, sheet = $('#edSheet'), ss = sheet ? sheet.scrollTop : 0;
@@ -2035,6 +2102,7 @@ document.addEventListener('change', ev => {
     case 'sLunch': s.lunch = Math.min(120, Math.max(0, Number(t.value) || 0)); save(); render(); break;
     case 'rOn': s.reminder = t.checked; save(); render(); break;
     case 'rTime': s.reminderMin = toMin(t.value); save(); break;
+    case 'sXmas': s.xmas = t.value; save(); render(); break;
     case 'sAppear': s.appearance = t.value; save(); render(); break;
     case 'fileIn': {
       const f = t.files && t.files[0]; if (!f) break;
