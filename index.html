@@ -281,6 +281,30 @@ input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);
 .lights:after{background-image:radial-gradient(circle at 36px 11px,#ffd23f 5px,transparent 6px),radial-gradient(circle at 84px 11px,#5ee07a 5px,transparent 6px);filter:drop-shadow(0 0 4px #ffd23f);animation:tw 1.6s ease-in-out infinite .8s}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.lights:before,.lights:after{animation:none}}
+/* ---- Pole Diary ---- */
+.pdg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.pdh{text-align:center;font-size:11px;font-weight:700;color:var(--sub);padding:2px 0}
+.pdc{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;display:flex;align-items:center;justify-content:center;padding:0}
+.pdc.e{pointer-events:none}.pdc b{font-weight:600;font-size:15px}
+.pdc.tod{box-shadow:inset 0 0 0 2px var(--brand)}.pdc.sel{background:var(--brand);color:#fff}
+.pdc i{position:absolute;right:3px;top:3px;min-width:16px;height:16px;border-radius:8px;background:var(--brand2,#0e8f80);color:#fff;font-style:normal;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 3px}
+.pdc i.bad{background:#d13333}.pdc.sel i{background:#fff;color:var(--brand)}.pdc.sel i.bad{background:#fff;color:#d13333}
+.pdrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px;padding:12px;margin-bottom:8px}
+.pdn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:13px;font-weight:700}.pdn:empty{display:none}
+.pdm{flex:1;min-width:0;overflow-wrap:anywhere}.pdm b{font-size:16px}
+.pdp{flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:99px;padding:4px 11px;font-size:13px;font-weight:700;background:var(--card2);color:var(--sub)}
+.pdp.pass{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}.pdp.fail{background:color-mix(in srgb,#d13333 16%,transparent);color:#d13333}
+.pdl{display:block;font-size:13px;font-weight:600;color:var(--sub)}
+.pdin{display:block;width:100%;margin-top:6px;font:inherit;font-size:17px;font-weight:400;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.pdbar{display:flex;align-items:center;gap:8px}
+.pddate{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:14px;font-weight:700;font-size:16px;box-shadow:var(--shadow);overflow:hidden}
+.pddate i{font-style:normal;color:var(--brand)}.pddate input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0}
+.pdrec{margin:10px 0 0}.pdrec .qchip{padding:6px 11px;font-size:13px}.pdrec .qchip b{min-width:18px;height:18px;font-size:11px}
+.pdsug{position:absolute;left:0;right:0;z-index:5;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.18);overflow:hidden}.pdsug:empty{display:none}
+.pdsg{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:16px;padding:12px 14px}.pdsg:last-child{border-bottom:0}.pdsg:active{background:var(--card2)}
+.pdmore{background:var(--card);border:1px solid var(--line);border-radius:var(--rad,18px);padding:14px;margin-top:10px}
+.pdmore summary{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer}.pdmore summary::-webkit-details-marker{display:none}
+.pdmore summary:after{content:"▾";color:var(--brand);margin-left:8px;transition:transform .2s}.pdmore[open] summary:after{transform:rotate(180deg)}
+.pdtr{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(160deg,color-mix(in srgb,var(--brand) 8%,var(--card)),var(--card) 70%);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px;padding:12px 14px;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -292,7 +316,7 @@ input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);
 'use strict';
 
 /* ------------------------------------------------------------------ config & data */
-const APP_VERSION = '2026-12-15.2';   // bump this on every release so installed copies show "update available"
+const APP_VERSION = '2026-12-18.4';   // bump this on every release so installed copies show "update available"
 const LS = 'poleTrackerV1';
 const WEEK_START_DOW = 4; // JS getDay(): Thursday = 4
 // Pole work types and minutes per pole
@@ -320,9 +344,9 @@ let S = load();
 function load() {
   try {
     const r = JSON.parse(localStorage.getItem(LS) || 'null');
-    if (r && r.days) { Object.values(r.days).forEach(d => (d.activities || []).forEach(a => { a.typeName = canon(a.typeName); })); return { days: r.days, settings: { ...DEFAULTS, ...(r.settings || {}) } }; }
+    if (r && r.days) { Object.values(r.days).forEach(d => (d.activities || []).forEach(a => { a.typeName = canon(a.typeName); })); return { days: r.days, poleLog: r.poleLog || {}, settings: { ...DEFAULTS, ...(r.settings || {}) } }; }
   } catch (e) {}
-  return { days: {}, settings: { ...DEFAULTS } };
+  return { days: {}, poleLog: {}, settings: { ...DEFAULTS } };
 }
 function save() {
   try { localStorage.setItem(LS, JSON.stringify(S)); }
@@ -464,6 +488,109 @@ function estSheet() {
 async function copyText(t) {
   try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch (e) {}
   try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, 9999); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
+}
+
+/* ------------------------------------------------------------------ Pole Diary */
+const EXCHANGES = ["Ashburton", "Ashreigney", "Ashwater", "Beaford", "Beaworthy", "Bere Alston", "Bickington", "Bideford", "Bigbury-On-Sea", "Black Torrington", "Blackawton", "Bodmin Moor", "Boscastle", "Bovey Tracey", "Bradworthy", "Bratton Clovelly", "Bridestowe", "Bridgerule", "Brixham", "Buckfastleigh", "Bude", "Callington", "Camborne", "Camelford", "Canworthy Water", "Cardinham", "Chagford", "Chelston", "Chillaton", "Chivelstone", "Christow", "Chudleigh", "Churston", "Clovelly", "Coads Green", "Cockwells", "Constantine", "Cornwood", "Crantock", "Crownhill", "Dartmouth", "Dawlish", "Devonport", "Devoran", "Dittisham", "Dobwalls", "Dolton", "Downderry", "Drewsteignton", "East Allington", "Exbourne", "Exeter Castle", "Exminster", "Falmouth", "Fowey", "Fraddon", "Frogmore", "Gara Bridge", "Germoe", "Grampound Road", "Gunnislake", "Harbertonford", "Hartland", "Hatherleigh", "Hayle", "Haytor", "Helston", "High Bickington", "Holbeton", "Holsworthy", "Horns Cross", "Ipplepen", "Ivybridge", "Kennford", "Kilkhampton", "Kingsbridge", "Kingskerswell", "Kingswear", "Landrake", "Langtree", "Lanivet", "Lanreath", "Launceston", "Leedstown", "Lewdown", "Lifton", "Liskeard", "Loddiswell", "Longdown", "Looe", "Lostwithiel", "Lustleigh", "Lydford", "Manaccan", "Manaton", "Marazion", "Mary Tavy", "Mawgan", "Mawnan Smith", "Mevagissey", "Millbrook", "Milton Abbot", "Milton Damerel", "Mitchell", "Modbury", "Moretonhampstead", "Morwenstow", "Mousehole", "Mullion", "Nanpean", "Newquay", "Newton Abbot", "Newton Ferrers", "North Petherwin", "North Tamerton", "North Tawton", "Okehampton", "Otterham Station", "Padstow", "Paignton", "Par", "Penryn", "Penzance", "Perranporth", "Pipers Pool", "Plymouth", "Plympton", "Plymstock", "Polperro", "Polruan", "Port Isaac", "Porthtowan", "Portreath", "Portscatho", "Postbridge", "Poundsgate", "Praze", "Princetown", "Redruth", "Rilla Mill", "Roborough", "Roche", "Rumford", "Salcombe", "Saltash", "Scillonia", "Sennen", "Shaldon", "Shaugh Prior", "Shebbear", "Shiphay Collaton", "South Brent", "St Agnes", "St Austell", "St Budeaux", "St Buryan", "St Columb", "St Day", "St Dominick", "St Gennys", "St Germans", "St Ives", "St Just", "St Keverne", "St Mabyn", "St Marychurch", "St Mawes", "St Mawgan", "St Merryn", "St Tudy", "Starcross", "Staverton", "Stenalees", "Sticklepath", "Stithians", "Stoke Climsland", "Stoke Fleming", "Stoke Gabriel", "Sutton Cross", "Tavistock", "Tedburn St Mary", "Teignmouth", "The Lizard", "Threewaters", "Tintagel", "Torcross", "Torpoint", "Torquay", "Torrington", "Totnes", "Trebetherick", "Tregony", "Tresillian", "Truro", "Veryan", "Wadebridge", "Week St Mary", "Wembury", "Whiddon Down", "Widecombe-In-The-Moor", "Widegates", "Widemouth Bay", "Winkleigh", "Yealmpton", "Yelverton"];
+const PD_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const pdLog = k => S.poleLog[k] || [];
+const pdKind = r => { const t = String(r || '').trim().toLowerCase(); return t.startsWith('pass') ? 'pass' : t.startsWith('fail') ? 'fail' : 'other'; };
+function pdAll() { const o = []; Object.keys(S.poleLog).forEach(k => S.poleLog[k].forEach((p, i) => o.push({ ...p, key: k, n: i + 1 }))); return o; }
+function pdOpen() {
+  const t = dayKey(today());
+  V.pd = { month: t.slice(0, 7), sel: t, form: null, q: '' };
+  render();
+}
+function pdBar() {
+  const k = V.pd.sel, tk = dayKey(today());
+  const near = Object.keys(S.poleLog).filter(x => S.poleLog[x].length).sort().reverse().slice(0, 10);
+  return `<div class="pdbar"><button class="btn" data-act="pd-step" data-n="-1" aria-label="Previous day">‹</button>
+    <label class="pddate"><span>${fmt(pd0(k), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span><i>▾</i><input type="date" id="pdDate" value="${k}" aria-label="Pick a date"></label>
+    <button class="btn" data-act="pd-step" data-n="1" aria-label="Next day">›</button><button class="btn" data-act="pd-today" ${k === tk ? 'disabled style="visibility:hidden"' : ''}>Today</button></div>` +
+    (near.length ? `<div class="qs pdrec">${near.map(x => `<button class="chip qchip ${x === k ? 'estsel' : ''}" data-act="pd-day" data-k="${x}">${fmt(pd0(x), { day: 'numeric', month: 'short' })} <b>${S.poleLog[x].length}</b></button>`).join('')}</div>` : '');
+}
+function pdTracker(k) {
+  const r = S.days[k];
+  if (!r || !hasData(r)) return `<div class="pdtr"><span class="sub small">Daily work</span><span class="sub">Nothing entered in the tracker for this day</span></div>`;
+  if (r.isDayOff) return `<div class="pdtr"><span class="sub small">Daily work</span><b>Day off</b></div>`;
+  const p = polesOf(r), pf = perfOf(r), n = pdLog(k).length;
+  return `<div class="pdtr"><div><span class="sub small">Daily work</span><div><b style="font-size:20px">${p}</b> pole${p === 1 ? '' : 's'} tested${n ? `<span class="sub small"> · ${n} in diary</span>` : ''}</div></div><div style="text-align:right"><span class="sub small">Performance</span><div><b style="font-size:22px;color:${pf == null ? 'var(--sub)' : perfVar(pf)}">${pf == null ? '–' : pct(pf)}</b></div></div></div>`;
+}
+function pdRefresh() { const m = document.getElementById('pdMain'); if (m) m.innerHTML = pdMain(); }
+function pdRow(p, n, showDate) {
+  const k = pdKind(p.result);
+  return `<button class="pdrow" data-act="pd-edit" data-k="${p.key || V.pd.sel}" data-id="${esc(p.id)}"><span class="pdn">${showDate ? '' : n}</span><div class="pdm">${showDate ? `<span class="small sub">${fmt(pd0(p.key), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>` : ''}<b>${esc(p.exchange) || '–'}</b><div class="small sub">DP: ${esc(p.dp) || '–'} · CP: ${esc(p.cp) || '–'}</div></div><span class="pdp ${k}">${esc(p.result) || '–'}</span></button>`;
+}
+const pd0 = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+function pdMain() {
+  const q = (V.pd.q || '').trim().toLowerCase();
+  if (q) {
+    const toks = q.split(/\s+/);
+    const hits = pdAll().filter(p => { const hay = [p.exchange, p.dp, p.cp, p.result, fmt(pd0(p.key), { day: 'numeric', month: 'short', year: 'numeric' }), p.key].join(' ').toLowerCase(); return toks.every(t => hay.includes(t)); }).sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 : b.n - a.n);
+    return hits.length ? `<div class="small sub" style="margin:2px 2px 8px">${hits.length} pole${hits.length === 1 ? '' : 's'} found${hits.length > 100 ? ' (showing 100)' : ''}</div>` + hits.slice(0, 100).map(p => pdRow(p, p.n, true)).join('') : `<div class="card" style="text-align:center"><b>No poles found</b><div class="small sub" style="margin-top:4px">Try an exchange name, DP, CP or a result such as “fail”.</div></div>`;
+  }
+  const k = V.pd.sel, arr = pdLog(k), pass = arr.filter(p => pdKind(p.result) === 'pass').length, fail = arr.filter(p => pdKind(p.result) === 'fail').length;
+  return pdBar() + `<div class="row between" style="margin:14px 2px 10px"><div><b style="font-size:17px">${fmt(pd0(k), { weekday: 'long', day: 'numeric', month: 'long' })}</b><div class="small sub">${arr.length} pole${arr.length === 1 ? '' : 's'}${arr.length ? ` · ${pass} pass · ${fail} fail` : ''}</div></div><button class="btn primary" data-act="pd-add">+ Add pole</button></div>` + pdTracker(k) +
+    (arr.length ? arr.map((p, i) => pdRow({ ...p, key: k }, i + 1, false)).join('') : `<div class="card" style="text-align:center"><div class="sub">No poles logged for this day.</div><button class="btn primary" data-act="pd-add" style="margin-top:10px">+ Add the first pole</button></div>`);
+}
+function pdSheet() {
+  const total = pdAll().length, anim = V.pd.shown ? '' : ' enter'; V.pd.shown = true;
+  return `<div class="sheet${anim}"><div class="sheet-in"><div class="sheet-top"><div class="sheet-head"><span style="width:60px"></span><b>Pole Diary</b><button data-act="pd-close"><b>Done</b></button></div>
+    <div style="padding:10px 16px 10px"><input type="search" id="pdQ" placeholder="Search poles: exchange, DP, CP…" value="${esc(V.pd.q || '')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div></div>
+    <div class="sheet-body" id="pdMain">${pdMain()}</div>
+    <div class="sheet-body" style="padding-top:0"><details class="pdmore"><summary><b>Your diary</b><span class="sub small">${total} pole${total === 1 ? '' : 's'} saved</span></summary>
+      <div class="small sub" style="margin:10px 0">Saved on this device. The main app backup does not include the diary, so use these to keep a copy.</div>
+      <div class="stack" style="gap:8px"><button class="btn block" data-act="pd-csv">⬇︎ Export all as CSV</button><button class="btn block" data-act="pd-backup">⬆︎ Back up diary (file)</button><button class="btn block" data-act="pd-restore">⤴ Restore diary from file</button></div>
+      <input type="file" id="pdFile" accept=".json,application/json" hidden></details></div></div></div></div>`;
+}
+function pdForm() {
+  const f = V.pd.form, k = V.pd.sel, ex = f.id ? pdLog(f.key || k).find(p => p.id === f.id) : null;
+  const all = pdAll().sort((a, b) => a.key < b.key ? 1 : -1), recent = all.length ? all[0].exchange : '';
+  const dayArr = pdLog(k), pre = ex ? ex.exchange : (f.exchange ?? (dayArr.length ? dayArr[dayArr.length - 1].exchange : recent));
+  const res = ex ? ex.result : '', kind = ex ? pdKind(res) : '';
+  const isOther = ex && kind === 'other' && res;
+  const fa = f.shown ? '' : ' enter'; f.shown = true;
+  return `<div class="sheet${fa}" style="z-index:60"><div class="sheet-in"><div class="sheet-top"><div class="sheet-head"><button data-act="pd-form-close">Cancel</button><b>${ex ? 'Edit pole' : 'Add pole'}</b><button data-act="pd-save"><b>Save</b></button></div></div>
+    <div class="sheet-body stack"><div class="small sub">${fmt(pd0(f.key || k), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+      <div class="pdl" style="position:relative"><label for="pdEx">Exchange</label><input class="pdin" id="pdEx" type="text" value="${esc(pre)}" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Start typing the exchange"><div id="pdSug" class="pdsug"></div></div>
+      <label class="pdl">DP<input class="pdin" id="pdDp" type="text" value="${esc(ex ? ex.dp : '')}" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="Enter DP"></label>
+      <label class="pdl">CP<input class="pdin" id="pdCp" type="text" value="${esc(ex ? ex.cp : '')}" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="Enter CP"></label>
+      <div class="pdl">Test result<div class="qa" style="margin-top:6px"><button type="button" class="chip qchip ${kind === 'pass' ? 'estsel' : ''}" data-act="pd-res" data-v="Pass">Pass</button><button type="button" class="chip qchip ${kind === 'fail' ? 'estsel' : ''}" data-act="pd-res" data-v="Fail">Fail</button><button type="button" class="chip qchip ${isOther ? 'estsel' : ''}" data-act="pd-res" data-v="">Other</button></div>
+        <input type="hidden" id="pdRes" value="${esc(kind === 'pass' ? 'Pass' : kind === 'fail' ? 'Fail' : '')}"><input class="pdin" id="pdResO" type="text" value="${isOther ? esc(res) : ''}" maxlength="40" placeholder="Type the result" style="margin-top:8px;${isOther ? '' : 'display:none'}"></div>
+      <button class="btn primary block" data-act="pd-save" data-more="1">${ex ? 'Save changes' : 'Save and add another'}</button>
+      ${ex ? '' : '<button class="btn block" data-act="pd-save">Save and return</button>'}
+      ${ex ? '<button class="btn danger block" data-act="pd-del">Delete this pole</button>' : ''}</div></div></div>`;
+}
+const pdMine = () => [...new Set(pdAll().sort((a, b) => a.key < b.key ? 1 : -1).map(p => p.exchange).filter(Boolean))];
+function pdSuggest(q) {
+  q = q.trim().toLowerCase();
+  const pool = [...new Set([...pdMine(), ...EXCHANGES])];
+  let out;
+  if (!q) out = pdMine().slice(0, 5);
+  else { const st = pool.filter(x => x.toLowerCase().startsWith(q)), ct = pool.filter(x => !x.toLowerCase().startsWith(q) && x.toLowerCase().includes(q)); out = [...st, ...ct].slice(0, 6); }
+  if (out.length === 1 && out[0].toLowerCase() === q) return '';
+  return out.map(x => `<button type="button" class="pdsg" data-act="pd-sug" data-v="${esc(x)}">${esc(x)}</button>`).join('');
+}
+function pdSaveForm(more) {
+  const f = V.pd.form, k = f.key || V.pd.sel, g = id => (document.getElementById(id) || {}).value || '';
+  let exch = g('pdEx').trim().replace(/\s+/g, ' '); const canon0 = [...pdMine(), ...EXCHANGES].find(x => x.toLowerCase() === exch.toLowerCase()); if (canon0) exch = canon0;
+  const _u = 0, dp = g('pdDp').trim().toUpperCase(), cp = g('pdCp').trim().toUpperCase();
+  const otherOn = document.getElementById('pdResO') && document.getElementById('pdResO').style.display !== 'none';
+  const result = (otherOn ? g('pdResO') : g('pdRes')).trim();
+  if (!exch && !dp && !cp && !result) { flash('Enter at least one detail.'); return; }
+  const arr = S.poleLog[k] || (S.poleLog[k] = []);
+  if (f.id) { const p = arr.find(x => x.id === f.id); if (p) Object.assign(p, { exchange: exch, dp, cp, result }); }
+  else arr.push({ id: uuid(), exchange: exch, dp, cp, result, ts: Date.now() });
+  save();
+  V.pd.form = more && !f.id ? { exchange: exch } : null;
+  render();
+  if (V.pd.form) { const e = document.getElementById('pdDp'); if (e) e.focus(); }
+}
+function pdCsv() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Date', 'Exchange', 'DP', 'CP', 'Test result']];
+  pdAll().sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.n - b.n).forEach(p => rows.push([p.key, p.exchange, p.dp, p.cp, p.result]));
+  return rows.map(r => r.map(q).join(',')).join('\r\n');
 }
 function quickClear(name) {
   const key = dayKey(today()), old = S.days[key]; if (!old) return;
@@ -1078,6 +1205,7 @@ function settingsView() {
   </div><div class="acc-note">Backups are a .zip file in the same format as your iPhone app, so a backup from either one can be restored in the other. Restoring merges into your current data; days on the same date are replaced by the backup. Back up regularly: browsers can clear site data.</div>`;
   const dev = `<div class="acc-note" style="margin:0 0 10px">These are still being built, so they may change or have rough edges.</div>
     <button class="devlink" data-act="comgen"><span class="dl-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${SICON.note}</svg></span><span class="dl-t"><b>ComGen</b><span>Pole test comment generator</span></span><span class="dl-ch">›</span></button>
+    <button class="devlink" data-act="pdiary"><span class="dl-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${SICON.note}</svg></span><span class="dl-t"><b>Pole Diary</b><span>Log each pole and look back by date</span></span><span class="dl-ch">›</span></button>
     <button class="devlink" data-act="projtracker"><span class="dl-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${SICON.proj}</svg></span><span class="dl-t"><b>Project Tracker</b><span>Opens inside the app</span></span><span class="dl-ch">›</span></button>`;
   const danger = `<button class="btn danger block" data-act="wipe">Delete all data on this device</button><div class="acc-note">This permanently removes every entry stored on this device. Make a backup first if you are unsure.</div>`;
   return `<h1>Settings</h1>
@@ -1178,7 +1306,7 @@ function render() {
     ${(V.editor.qty[V.menu.name] || 0) > 0 ? `<button class="btn danger block" data-act="add" data-name="${esc(V.menu.name)}" data-n="${-(V.editor.qty[V.menu.name] || 0)}" data-close="1">Remove all</button>` : ''}
     <button class="btn block" data-act="menu-close">Cancel</button></div></div>` : '';
   const upd = V.update && !V.updDismissed ? `<div class="updbar"><span>✨ A new version is available<small>Tap Update to get the latest improvements. Your data is kept.</small></span><button class="btn" data-act="app-update">Update</button><button class="x" data-act="app-update-dismiss" aria-label="Dismiss">✕</button></div>` : '';
-  $('#app').innerHTML = `<main class="${animMain ? 'enter' : ''}">${upd}${body}</main>${tabbar()}${V.editor ? editorView() : ''}${V.diaryDay ? diaryDaySheet() : ''}${V.qsheet ? quickSheet() : ''}${V.est ? estSheet() : ''}${qm}${V.installHelp ? installSheet() : ''}${canInstallHere() && !V.gateSkipped && !V.installHelp ? installGate() : ''}${toast}${menu}`;
+  $('#app').innerHTML = `<main class="${animMain ? 'enter' : ''}">${upd}${body}</main>${tabbar()}${V.editor ? editorView() : ''}${V.diaryDay ? diaryDaySheet() : ''}${V.qsheet ? quickSheet() : ''}${V.est ? estSheet() : ''}${V.pd ? pdSheet() : ''}${V.pd && V.pd.form ? pdForm() : ''}${qm}${V.installHelp ? installSheet() : ''}${canInstallHere() && !V.gateSkipped && !V.installHelp ? installGate() : ''}${toast}${menu}`;
   document.body.style.overflow = (canInstallHere() && !V.gateSkipped && !V.installHelp) ? 'hidden' : '';
   window.scrollTo(0, sy);
   const ns = $('#edSheet'); if (ns) ns.scrollTop = ss;
@@ -1973,6 +2101,21 @@ document.addEventListener('click', ev => {
     case 'est-close': V.est = false; render(); break;
     case 'est-cat': V.estCat = d.c; render(); break;
     case 'est-copy': copyText(d.code).then(ok => { el.textContent = ok ? 'Copied ✓' : 'Press and hold to copy'; el.classList.toggle('estok', ok); setTimeout(() => { el.textContent = 'Copy'; el.classList.remove('estok'); }, 1600); }); break;
+    case 'pdiary': pdOpen(); break;
+    case 'pd-close': V.pd = null; render(); break;
+    case 'pd-day': V.pd.sel = d.k; pdRefresh(); break;
+    case 'pd-step': { const x = pd0(V.pd.sel); x.setDate(x.getDate() + Number(d.n)); V.pd.sel = dayKey(x); pdRefresh(); break; }
+    case 'pd-sug': { const e = document.getElementById('pdEx'); e.value = d.v; document.getElementById('pdSug').innerHTML = ''; const dp = document.getElementById('pdDp'); if (dp) dp.focus(); break; }
+    case 'pd-today': V.pd.sel = dayKey(today()); pdRefresh(); break;
+    case 'pd-add': V.pd.form = {}; render(); break;
+    case 'pd-edit': V.pd.sel = d.k; V.pd.form = { id: d.id, key: d.k }; render(); break;
+    case 'pd-form-close': V.pd.form = null; render(); break;
+    case 'pd-res': { const own = el.parentElement; own.querySelectorAll('.chip').forEach(c => c.classList.toggle('estsel', c === el)); const o = document.getElementById('pdResO'), h = document.getElementById('pdRes'); if (d.v) { h.value = d.v; o.style.display = 'none'; } else { h.value = ''; o.style.display = ''; o.focus(); } break; }
+    case 'pd-save': pdSaveForm(!!d.more); break;
+    case 'pd-del': if (confirm('Delete this pole from the diary?')) { const k = V.pd.form.key || V.pd.sel; S.poleLog[k] = pdLog(k).filter(p => p.id !== V.pd.form.id); if (!S.poleLog[k].length) delete S.poleLog[k]; save(); V.pd.form = null; render(); } break;
+    case 'pd-csv': shareFile(new File([pdCsv()], `Pole-Diary-${dayKey(new Date())}.csv`, { type: 'text/csv' })); break;
+    case 'pd-backup': shareFile(new File([JSON.stringify({ format: 'pole-diary', v: 1, savedAt: new Date().toISOString(), poleLog: S.poleLog })], `Pole-Diary-backup-${dayKey(new Date())}.json`, { type: 'application/json' })); break;
+    case 'pd-restore': document.getElementById('pdFile').click(); break;
     case 'qclear': quickClear(d.name); break;
     case 'qmenu-close': if (el.classList.contains('menu-back') && ev.target !== el) break; V.qmenu = null; render(); break;
     case 'qmore': V.qsheet = true; render(); break;
@@ -2014,7 +2157,7 @@ document.addEventListener('click', ev => {
     case 'backup': { const f = backupFile(); download(f.name, f); S.settings.lastBackup = Date.now(); save(); render(); break; }
     case 'backup-share': { const f = backupFile(); shareFile(f).then(() => { S.settings.lastBackup = Date.now(); save(); render(); }); break; }
     case 'restore': $('#fileIn').click(); break;
-    case 'wipe': if (confirm('Delete ALL data on this device? This cannot be undone.\n\nMake a backup first if you are unsure.') && confirm('Really delete everything?')) { S.days = {}; save(); render(); } break;
+    case 'wipe': if (confirm('Delete ALL data on this device? This cannot be undone.\n\nMake a backup first if you are unsure.') && confirm('Really delete everything?')) { S.days = {}; S.poleLog = {}; save(); render(); } break;
   }
 });
 
@@ -2075,6 +2218,8 @@ function updateDerived() {
   const l = $('#liveBar'); if (l) { const t = document.createElement('div'); t.innerHTML = liveBar(e); if (t.firstChild) l.innerHTML = t.firstChild.innerHTML; }
 }
 document.addEventListener('input', ev => {
+  if (ev.target.id === 'pdEx') { const g = document.getElementById('pdSug'); if (g) g.innerHTML = pdSuggest(ev.target.value); return; }
+  if (ev.target.id === 'pdQ') { V.pd.q = ev.target.value; const r = document.getElementById('pdMain'); if (r) r.innerHTML = pdMain(); return; }
   if (ev.target.id === 'estQ') { V.estQ = ev.target.value; const r = document.getElementById('estRes'); if (r) r.innerHTML = estResults(); return; }
   const t = ev.target, id = t.id, e = V.editor;
   if (id === 'edWorking') { e.working = t.value; e.tUsed = false; updateDerived(); }
@@ -2104,6 +2249,13 @@ document.addEventListener('change', ev => {
     case 'rTime': s.reminderMin = toMin(t.value); save(); break;
     case 'sXmas': s.xmas = t.value; save(); render(); break;
     case 'sAppear': s.appearance = t.value; save(); render(); break;
+    case 'pdDate': if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { V.pd.sel = t.value; pdRefresh(); } break;
+    case 'pdFile': {
+      const f = t.files && t.files[0]; if (!f) break;
+      f.text().then(txt => { const j = JSON.parse(txt); if (j.format !== 'pole-diary' || !j.poleLog) throw new Error("That isn't a Pole Diary backup."); let n = 0;
+        Object.entries(j.poleLog).forEach(([k, arr]) => { const cur = S.poleLog[k] || (S.poleLog[k] = []); (arr || []).forEach(p => { if (p && p.id && !cur.some(x => x.id === p.id)) { cur.push({ id: String(p.id), exchange: String(p.exchange || ''), dp: String(p.dp || ''), cp: String(p.cp || ''), result: String(p.result || ''), ts: p.ts || 0 }); n++; } }); });
+        save(); t.value = ''; render(); flash(`Restored ${n} pole${n === 1 ? '' : 's'}.`); }).catch(err => { t.value = ''; alert("That file couldn't be restored: " + (err && err.message || err)); });
+      break; }
     case 'fileIn': {
       const f = t.files && t.files[0]; if (!f) break;
       f.arrayBuffer().then(async buf => {
@@ -2114,6 +2266,7 @@ document.addEventListener('change', ev => {
       break; }
   }
 });
+document.addEventListener('focusin', ev => { if (ev.target.id === 'pdEx') { const g = document.getElementById('pdSug'); if (g) g.innerHTML = pdSuggest(ev.target.value); } });
 function outText() { const tm = tHours(); return `${Math.floor(tm / 60)}h ${tm % 60}m · ${hrs(tm / 60, 2)} hrs`; }
 
 /* ------------------------------------------------------------------ boot: icon, manifest, service worker */
@@ -2131,7 +2284,7 @@ function outText() { const tm = tHours(); return `${Math.floor(tm / 60)}h ${tm %
     navigator.serviceWorker.onmessage = ev => { const d = ev.data; if (d && d.type === 'latest') { V.latest = d.version; if (d.version !== APP_VERSION && !V.update) { V.update = true; render(); } } };
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdate(); if (!V.editor && !V.diaryDay) render(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdate(); if (!V.editor && !V.diaryDay && !V.pd) render(); } });
   window.addEventListener('online', () => checkUpdate(true));
   setTimeout(() => { if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) checkUpdate(true); }, 8000);
   window.addEventListener('focus', () => checkUpdate());
